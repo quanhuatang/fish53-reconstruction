@@ -21,9 +21,10 @@
 主方法 vs 均值基线（配对 Wilcoxon，Holm 校正后仍显著）：ry_RMSE **−6.9%**（p=0.024）、
 rz_RMSE **−6.2%**（p=0.013）；清洁子集（n=36）上 CD 亦显著（p=0.013）。
 
-核心发现：照片**轮廓通道**因手持俯拍透视噪声失效（幅度-真值相关 r=0.073，噪声方差
-6.7× 个体差异），照片**颜色明暗分布**（三带亮度与绝对 shading 剖面，与形状 PC1
-相关 r=0.49–0.60）是对透视不敏感的有效侧信道。详见 [paper/](paper/) 中的论文全文。
+核心发现：照片**轮廓通道**因手持俯拍透视噪声失效（幅度-真值相关 r=0.073，幅度观测
+方差 44.9× 个体差异），照片**颜色明暗分布**（三带亮度与绝对 shading 剖面，与形状 PC1
+相关 r=0.49–0.60）是对透视不敏感的有效侧信道。详见 [docs/](docs/) 中的论文全文
+（含 12 个编号公式、8 表、8 图的完整版）。
 
 ## 仓库结构
 
@@ -33,13 +34,22 @@ fish53-reconstruction/
 │   └── systems/
 │       ├── train_real.py       # v3：直接回归基线（B0–B3）
 │       ├── train_real_v4.py    # v4–v7：几何先验两段式 → 颜色/PLS 主方法
+│       ├── train_real_v8.py    # v8.2：合成数据增强（两段式）
+│       ├── train_real_v83.py   # v8.3：合成+真实混合（负结果）
 │       └── evaluate.py         # CD / F-score / 形态学体尺指标
+├── scripts/                # 诊断与论文生成脚本
+│   ├── paper_probe.py         # 信号信息量探针（→ results/paper_probe.json）
+│   ├── make_paper_figures.py   # 论文 8 图一键复现（→ docs/paper_figs/）
+│   └── paper_md2docx.py       # 论文 md → docx（OMML 原生公式）
 ├── results/                # 实验结果（JSON 报告 + 运行日志 + 统计检验）
 │   ├── real/               # v3 报告（B0–B3 基线）
 │   ├── real_v4/            # v4–v7 报告（含 final_stats.json 全部检验）
+│   ├── real_v8/ real_v83/  # 合成增强两轮迭代报告（负结果）
+│   ├── paper_probe.json    # 信号诊断量（相关系数/方差比/能量谱/β 律）
 │   └── *.log               # 各轮运行日志
-├── docs/                   # 研究文档（综述、方案、实验记录）
-├── paper/                  # 论文定稿（Markdown + DOCX）与全部图件
+├── docs/                   # 研究文档 + 论文全文（md/docx）
+│   └── paper_figs/         # 论文 8 图 PNG + 图表数据（fig_data.json）
+├── paper/                  # 早期论文版本存档
 └── dataset/                # FISH-53 数据集（从 Release 下载后解压到此处）
 ```
 
@@ -84,6 +94,16 @@ python train_real_v4.py --out ../../results/real_v4
 
 预期输出与 `results/` 内报告一致（同代码同数据重跑已验证：主指标 CD/F/ry/rz
 及全部 p 值逐项一致，morph 类差异 ≤2×10⁻⁴，浮点非确定性）。
+
+论文图表与诊断量一键复现（从仓库根目录）：
+
+```bash
+# 信号信息量探针：轮廓/明暗通道相关系数、方差比、PCA 能量谱、β 律 LOO
+python scripts/paper_probe.py
+
+# 论文全部 8 张图（数据集示例、流程、形状空间、诊断、β 律、合成负结果、主结果、定性）
+python scripts/make_paper_figures.py
+```
 
 ## 引用
 
