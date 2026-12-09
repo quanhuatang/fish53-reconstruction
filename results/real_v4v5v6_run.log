@@ -1,0 +1,42 @@
+loaded 53 samples in 52.3s
+running v4 LOPO ...
+  fold 10/53
+  fold 20/53
+  fold 30/53
+  fold 40/53
+  fold 50/53
+v4 LOPO done in 189s
+running v5 LOPO (color/小特征) ...
+  v5 scal_only+ridge: CD=0.02208
+  v5 color_scal+ridge: CD=0.02196
+  v5 color_scal+pls: CD=0.02213
+  v5 color_scal_shade+ridge: CD=0.02221
+  v5 color_scal_shade+pls: CD=0.02193
+  v5 color_scal_shade_sym+ridge: CD=0.02198
+  v5 color_scal_shade_sym+pls: CD=0.02201
+v5 LOPO done in 299s
+running v6 LOPO (逐分量收缩 + shading) ...
+  v6 color: CD=0.02232 lam_med=1000
+  v6 color_shade: CD=0.02187 lam_med=10
+v6 LOPO done in 86s
+
+{| method | CD↓ | F@0.05↑ | morph_max↓ | ry_RMSE↓ | rz_RMSE↓ |}
+|---|---|---|---|---|---|
+| V4_analytic | 0.0341 | 0.937 | 0.4172 | 0.0341 | 0.0080 |
+| V4_geom+ridge | 0.0234 | 0.992 | 0.2110 | 0.0159 | 0.0060 |
+| V4_geom_color+ridge | 0.0234 | 0.992 | 0.2104 | 0.0158 | 0.0060 |
+| V4_geom+mlp | 0.0505 | 0.876 | 0.2824 | 0.0485 | 0.0189 |
+| V5_scal_only+ridge | 0.0221 | 0.995 | 0.1932 | 0.0130 | 0.0050 |
+| V5_color_scal+ridge | 0.0220 | 0.995 | 0.1867 | 0.0126 | 0.0049 |
+| V5_color_scal+pls | 0.0221 | 0.994 | 0.1893 | 0.0126 | 0.0050 |
+| V5_color_scal_shade+ridge | 0.0222 | 0.995 | 0.1864 | 0.0127 | 0.0050 |
+| V5_color_scal_shade+pls | 0.0219 | 0.995 | 0.1826 | 0.0121 | 0.0048 |
+| V5_color_scal_shade_sym+ridge | 0.0220 | 0.995 | 0.1783 | 0.0123 | 0.0049 |
+| V5_color_scal_shade_sym+pls | 0.0220 | 0.994 | 0.1844 | 0.0122 | 0.0048 |
+| V6_pcwise_color+ridge | 0.0223 | 0.994 | 0.1954 | 0.0133 | 0.0052 |
+| V6_pcwise_color_shade+ridge | 0.0219 | 0.995 | 0.1762 | 0.0121 | 0.0049 |
+  V4_geom_color+ridge vs V4_analytic: p=0.0 better=True
+  V4_geom_color+ridge vs V4_geom+ridge: p=0.568 better=False
+  V4_geom_color+ridge vs V4_geom+mlp: p=0.0 better=True
+
+saved -> E:\project\smal\results\real_v4\train_real_v4_report.json

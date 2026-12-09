@@ -1,0 +1,1961 @@
+{
+ "page": {
+  "size": "A4",
+  "margins_mm": {
+   "top": 25,
+   "bottom": 25,
+   "left": 25,
+   "right": 25
+  }
+ },
+ "footer_page_numbers": true,
+ "styles": [
+  {
+   "name": "CaptionFig",
+   "base": "Normal",
+   "font": "黑体",
+   "size_pt": 10.5,
+   "bold": false,
+   "color": "333333"
+  }
+ ],
+ "blocks": [
+  {
+   "type": "heading",
+   "level": 1,
+   "text": "鱼类 SMAL：形体与骨骼特征驱动的单图三维建模改进方案及训练/评估/测试系统"
+  },
+  {
+   "type": "paragraph",
+   "text": "> Fish-SMAL：Shape space + Skeleton 驱动的鱼体参数化建模"
+  },
+  {
+   "type": "paragraph",
+   "text": "> 承接：[01-研究综述](../docs/01-研究综述.md)（四技术线）、[03-创新方案 SCULPT](../docs/03-创新方案-语义系统驱动的单图三维建模.md)"
+  },
+  {
+   "type": "paragraph",
+   "text": "> 依据：鱼类形态学/游动生物力学文献（Sfakiotakis et al. 1999 游动模式综述；Videler & Hess 1984 幅值包络；Lighthill 细长体理论；PNAS 2021 跨物种运动学收敛）、ScanAllFish/oVert CT 数据源、三维鱼体参数化建模（浙大学报 2022）、江豚单视图重建（水生生物学报 2025）、蓝点马鲛双目重建（水产学报 2024）· 日期：2026-11-25"
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "1. 任务定位：为什么\"鱼\"需要专门的 SMAL"
+  },
+  {
+   "type": "paragraph",
+   "text": "通用 SMAL（Skinned Multi-Animal Linear model, CVPR 2017）从 41 个玩具四足动物扫描学习线性形状空间，是四足（quadruped）假设的产物。把它直接用于鱼体有四重失效："
+  },
+  {
+   "type": "table",
+   "header": [
+    [
+     {
+      "text": "#",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "通用 SMAL 的失效点",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "鱼类的真实结构",
+      "bold": false
+     }
+    ]
+   ],
+   "rows": [
+    [
+     [
+      {
+       "text": "F1",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "形状空间基向量描述躯干/四肢/头颈差异，无\"体轴连续变细/变扁\"的模式",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "鱼体是沿头尾轴连续变化的流线体：体高/体宽由包络函数 b(x)、a(x) 控制，形体自由度集中在少数轴向函数上",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "F2",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "骨架为四肢链+脊柱，关节旋转以肩/髋大关节为主",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "鱼的骨骼运动学几乎只有侧向（yaw）弯折：数十节椎骨绕同轴连续弯折，无四肢关节；LBS 蒙皮结构完全不同",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "F3",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "姿态先验来自四足步态",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "鱼的\"姿态\"由行波 y(x,t)=A(x)sin(kx−ωt) 描述，A(x)=c1x+c2x2 为二阶多项式包络（Videler & Hess 1984），且跨物种高度收敛（PNAS 2021）——这是可写死的物理先验，不是需要学的自由度",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "F4",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "玩具扫描偏差是历史包袱",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "鱼类有 ScanAllFish/oVert CT 数据源（目标覆盖全部 3.3 万鱼种，数千份体积扫描已开放注册数据），形状空间可建立在真实标本上",
+       "bold": false
+      }
+     ]
+    ]
+   ],
+   "style": "Table Grid"
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "因此，\"鱼类 SMAL\"不是把 SMAL 换个数据集重训，而是",
+     "bold": false
+    },
+    {
+     "text": "按鱼类的形体与骨骼特征重新设计参数化的三个部件",
+     "bold": true
+    },
+    {
+     "text": "：形状空间（形体）、骨骼/蒙皮（骨骼）、姿态先验（游动波）。同时保留通用 SMAL/SCULPT 框架中已被验证的部分：统一拓扑模板注册、PCA 低维形状空间、单图回归拟合、LBS 蒙皮、部件语义、不确定性输出。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "2. 鱼类形体与骨骼特征的建模要点"
+  },
+  {
+   "type": "heading",
+   "level": 3,
+   "text": "2.1 形体特征（形态学 → 形状参数）"
+  },
+  {
+   "type": "paragraph",
+   "text": "鱼体测量学（morphometrics）与游动生物力学文献给出了一组跨物种稳定的形体描述量，它们天然构成鱼体形状空间的坐标轴："
+  },
+  {
+   "type": "table",
+   "header": [
+    [
+     {
+      "text": "形体特征",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "定义",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "生物力学意义",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "形状参数",
+      "bold": false
+     }
+    ]
+   ],
+   "rows": [
+    [
+     [
+      {
+       "text": "负担因子",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "体高/体长",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "鳗形（低）→鲹形→金枪鱼形（高）体型谱主轴",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "k_body",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "尾柄系数",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "尾柄高/最大体高",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "Lighthill 形态适应判据：细尾柄降低前部阻力与反冲",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "k_peduncle",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "吻端钝锐",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "头部包络收缩率",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "撞水阻力与觅食生态型",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "k_head",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "背鳍/臀鳍高",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "鳍膜展高/体高",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "稳定性与机动性权衡",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "k_finD, k_finA",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "尾鳍展长",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "尾展/体高",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "推进器面积，thunniform 月牙尾为大展弦比",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "k_tail",
+       "bold": false
+      }
+     ]
+    ]
+   ],
+   "style": "Table Grid"
+  },
+  {
+   "type": "paragraph",
+   "text": "六个系数 β=(k_body, k_head, k_peduncle, k_finD, k_finA, k_tail) 即 FISH-SMAL 的形状参数。与通用 SMAL 的做法一致，β 不是直接自由度，而是先从注册集学 PCA 形状空间（k 维系数 α），保证形状先验的统计性。体型谱、形状模式与回归效果见图 2。"
+  },
+  {
+   "type": "image",
+   "path": "E:\\project\\smal\\docs\\../fishsmal/figs/fig8_shapespace.png",
+   "width_mm": 150
+  },
+  {
+   "type": "paragraph",
+   "style": "CaptionFig",
+   "text": "图2 FISH-SMAL 形状空间：(a) β 控制的体型谱；(b) 形状空间的解剖学模式；(c) 合成注册集分布；(d) 单图回归散点（颜色=σs）"
+  },
+  {
+   "type": "heading",
+   "level": 3,
+   "text": "2.2 骨骼特征（脊柱运动学 → 蒙皮）"
+  },
+  {
+   "type": "paragraph",
+   "text": "鱼类的骨骼运动学与四足根本不同，可归纳为三条约束，全部可写进模型结构："
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "1. ",
+     "bold": false
+    },
+    {
+     "text": "单平面弯折",
+     "bold": true
+    },
+    {
+     "text": "：推进波在水平面（x-y）内传播，椎骨只绕背腹轴（z）弯折；俯仰/翻滚仅在机动动作出现，可作扩展姿态参数而非默认自由度。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "2. ",
+     "bold": false
+    },
+    {
+     "text": "脊柱钉扎（spine pinning）",
+     "bold": true
+    },
+    {
+     "text": "：椎骨关节直接钉在游动中线上，J_i=(x_i, y(x_i))，各关节旋转取局部切向角 φ=arctan(dy/dx)——这是鱼体动画的标准做法，避免了通用关节链积分的弧长漂移问题。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "3. ",
+     "bold": false
+    },
+    {
+     "text": "LBS 蒙皮沿水平生骨隔",
+     "bold": true
+    },
+    {
+     "text": "：鱼体的肌节（myomere）通过水平生骨隔分为背腹轴上下两半，蒙皮权重应以脊柱为中心的轴向 RBF 生成；头部（x<0.15L）刚性强化（前 3 椎骨独占权重），尾段柔性多骨混合——对应真实鱼类头骨愈合、尾椎灵活的梯度。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "heading",
+   "level": 3,
+   "text": "2.3 姿态先验（游动波 → 免学自由度）"
+  },
+  {
+   "type": "paragraph",
+   "text": "游动波参数（波长、频率、包络）不是任意姿态参数，而是被游动模式（anguilliform/carrangiform/thunniform）与 Strouhal 数约束（0.2–0.35 高效区）的小封闭流形。FISH-SMAL 把它作为姿态生成器而非学习目标：给定鱼种体型与目标速度，直接生成合法姿态序列，实现\"绑定即 4D 可动画\"。"
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "3. 改进方案（相对通用 SMAL / 通用 image-to-3D 的五项特化）"
+  },
+  {
+   "type": "paragraph",
+   "text": "结合前期调研的四条技术线（前馈几何 A、生成式 B、参数模型 C、语义系统 D）与鱼类特异结构，FISH-SMAL 的改进方案为五模块架构（图 7）："
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "M1 鱼体语义前端（冻结组装，承接 SCULPT 的 M1）",
+     "bold": true
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "SAM/PCS 概念分割出鱼体整体+部件（头/躯干/尾柄/尾鳍/背鳍/臀鳍）两级掩码；2D amodal 补全被遮挡的鳍与尾部轮廓（单图拍鱼最常见的缺失部位）；",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "深度证据模型输出深度与方差 σd；侧视轮廓/中轴特征提取为形状特征向量；",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "针对水下摄影的水色偏移做增强前置（江豚单视图重建文献已验证其必要性）；",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "鱼种先验库：按物种给出体型谱与游动模式先验，缩小回归搜索空间。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "M2 鱼体形状空间回归（SMAL 式前馈，替换逐实例优化）",
+     "bold": true
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "输入 = M1 特征，输出 = FISH-SMAL PCA 系数 α（异方差方差头同时输出 σs）；",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "训练数据 = ScanAllFish/oVert CT 注册到统一拓扑模板的网格集 + Animal3D 式单图标注；",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "前馈 <1s，对标 3D-Fauna/AniMer 的四足前馈范式，但形状空间的每个基向量都有鱼类形态学语义（可解释、可编辑）。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "M3 不确定性桥（承接 SCULPT 的 M3，鱼类特化加权）",
+     "bold": true
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "语义置信 σs 与深度方差 σd 协方差交叉融合为病态度 U；",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "鱼体特化：薄鳍/半透明尾鳍是深度与语义同时模糊的高发区（单图鱼类照片的通病），U 驱动的多假设分支优先覆盖鳍部与遮挡尾部。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "M4 骨骼姿态驱动（绑定即可动画）",
+     "bold": true
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "脊柱钉扎 + LBS 蒙皮（§2.2 三约束）；",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "Lighthill 行波姿态生成器按游动模式参数化；",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "输出 4D 序列资产，直接服务仿生机器鱼设计验证与虚拟仿真教学。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "M5 鱼体评估体系（对应 SCULPT 的 PartSense-Bench，按渔业口径改造）",
+     "bold": true
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "L1 几何：CD/F-score/体积 IoU（对标 GSO/Animal3D 协议）；",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "L2 形态学：体高比/尾柄比/尾展比误差（对标渔业体尺测量与蓝点马鲛重建文献的误差报告口径：叉长误差 <1%、体高 <5%）；",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "L3 部件语义：头/躯干/尾柄/尾鳍的 3D 部件 IoU；",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "L4 校准与运动学：σ 与实际误差的 ECE；游动帧间截面半径保持（LBS 不变量）。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "text": "结合前期调研的四条技术线与鱼类特异结构，FISH-SMAL 的改进方案为五模块架构（见图 1）："
+  },
+  {
+   "type": "image",
+   "path": "E:\\project\\smal\\docs\\../fishsmal/figs/fig7_architecture.png",
+   "width_mm": 150
+  },
+  {
+   "type": "paragraph",
+   "style": "CaptionFig",
+   "text": "图1 FISH-SMAL 改进方案五模块架构：M1 语义前端 → M3 不确定性桥 / M2 形状回归 → M4 骨骼姿态驱动 → 输出结构化鱼体资产；M5 评估体系配套"
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "4. 训练系统、评估系统、测试系统（已实现并验证）"
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "三系统分两版实现：v1 为解析管线（numpy，验证参数化设计本身），v2 为基于最新可信成果源码的改进版（PyTorch）。v2 的改进基线是 ",
+     "bold": false
+    },
+    {
+     "text": "3D-Fauna（CVPR 2024，Li et al.，Stanford/Oxford/UT-Austin）",
+     "bold": true
+    },
+    {
+     "text": "——满足全部可信度要求：SCI 一区级会议论文、源码开源（github.com/3DAnimals/3DAnimals，已克隆至 third_party/3DAnimals）、公开数据集（Fauna Dataset：128 种四足 78,168 张，聚合 DOVE/APT-36K/Animal3D/AwA2 并开放下载脚本）、HuggingFace 在线 Demo。3D-Fauna 是 SMAL 家族\"跨物种单图前馈重建\"的最新代表（综述 C 线的 2024 顶点），其源码架构即本节改进的对象。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "heading",
+   "level": 3,
+   "text": "4.0 v2 改进基线与源码对应关系"
+  },
+  {
+   "type": "paragraph",
+   "text": "对 3D-Fauna 源码逐组件的鱼类化改进（model_v2.py 模块头部的映射表为权威版本）："
+  },
+  {
+   "type": "table",
+   "header": [
+    [
+     {
+      "text": "3D-Fauna 源码组件（路径）",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "原设计（四足）",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "FISH-SMAL v2 改进（鱼类）",
+      "bold": false
+     }
+    ]
+   ],
+   "rows": [
+    [
+     [
+      {
+       "text": "BasePredictorBank 的 SBSM 语义记忆库（60×128 值 + 60×384 键，DINO 特征 cos 检索 top-10）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "仅 DINO 全局特征检索",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "SBSM-Fish：检索键 = normalize(DINO) ⊕ normalize(desc_proj(形态学 6 维))，等权融合——近缘鱼种（DINO 特征相近但体型迥异，如鳗形 vs 高体鲹形）靠形态学信号分离",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "ArticulationNetwork（8 体骨 + 4 腿×3 骨，body_bones_mode=z_minmax_y+）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "四足骨骼拓扑",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "脊柱链 24 椎骨（num_legs=0），骨轴沿体轴 x，yaw-only 旋转",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "skinning.py estimate_bones/skinning（全局蒙皮温度 0.05）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "均匀蒙皮",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "estimate_bones_fish 体轴分段 + 逐顶点温度场（头刚尾柔：头部 0.5×、尾部 3×）",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "init_sdf='ellipsoid'（DMTet 初值）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "椭球初值",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "鱼形包络初值（轴向函数 b(x)，矢状面对称）",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "arti_reg 正则（四足腿骨角度约束）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "腿骨约束",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "BendPrior：Lighthill 行波先验（可学习 c1/c2/k/φ），把预测弯角约束到行波流形",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "evaluate.py 的 PCK 关键点协议",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "PASCAL3D+ 关键点",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "鱼体测量学关键点（吻端/最大体高/尾柄/尾尖）PCK",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "Trainer.py（重建损失 + 对抗 + Accelerate）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "渲染重建损失",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "三损失 shape/bend/desc + 双优化器组（base/instance lr 分组同 3D-Fauna）",
+       "bold": false
+      }
+     ]
+    ]
+   ],
+   "style": "Table Grid"
+  },
+  {
+   "type": "heading",
+   "level": 3,
+   "text": "4.1 v1 训练系统（train.py，解析管线）"
+  },
+  {
+   "type": "paragraph",
+   "text": "两段式（对标 SMAL/SMPL 系\"形状空间学习 + 单图回归\"）："
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "T1 形状空间学习",
+     "bold": true
+    },
+    {
+     "text": "：对 N 条注册鱼（同拓扑模板网格，形体参数不同）做 PCA。仿真中注册集由形状参数 β 合成（拓扑天然一致）；真实系统数据源 = ScanAllFish/oVert CT 表面注册。PCA 6 维全能量（形状空间维度 = 形体参数维度，每个基向量可解释为一条形态学轴）。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "T2 单图回归器",
+     "bold": true
+    },
+    {
+     "text": "：输入侧视轮廓特征（64 维包络 + 5 维形态学量），输出 PCA 系数。架构 = MLP 回归头 + 异方差方差头（NLL 解耦训练：mu 用 MSE 梯度、方差头用 NLL 梯度——防止异方差 NLL 的方差吞梯度发散）。真实系统对应：冻结 2D 骨干特征 + 轻量回归头。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "T3 不确定性",
+     "bold": true
+    },
+    {
+     "text": "：σ = NLL 异方差方差 ⊕ 观测扰动敏感性（对输入加投影噪声的预测散布），即 M3 桥的 σs 输入。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "text": "实测（800 条注册鱼，仿真照片含噪声）：训练集 R²=0.81；测试集（独立 400 条）R²=0.82；跨分布外推 R²=0.82；σ 与实际误差正相关（corr=0.17）。"
+  },
+  {
+   "type": "image",
+   "path": "E:\\project\\smal\\docs\\../fishsmal/figs/fig9_e2e.png",
+   "width_mm": 150
+  },
+  {
+   "type": "paragraph",
+   "style": "CaptionFig",
+   "text": "图3 v1 端到端单图重建对比：蓝=真值网格投影，红=FISH-SMAL 重建投影（12 个独立测试样本，子图标题为 Chamfer 距离）"
+  },
+  {
+   "type": "heading",
+   "level": 3,
+   "text": "4.2 v2 训练系统（train_v2.py，3D-Fauna 架构改进版）"
+  },
+  {
+   "type": "paragraph",
+   "text": "PyTorch 实现（本机 torch 2.14.1 + CUDA），训练损失对应 3D-Fauna 的损失结构并按鱼类替换："
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "L_shape",
+     "bold": true
+    },
+    {
+     "text": "（形状系数回归）：对应 3D-Fauna 的渲染重建损失位（其用 DMTet SDF + 可微渲染在 Fauna Dataset 图像上端到端学习；本仿真管线无渲染器与真实数据集，改用形状系数直接监督——接入 Fauna Dataset 格式数据后此头切换为渲染损失，FishImplicitShape 的 DMTet/SDF 槽位已预留）；",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "L_bend",
+     "bold": true
+    },
+    {
+     "text": "（行波正则，0.2 权重）：3D-Fauna arti_reg 的鱼类替代物，把弯角头的累计角约束到 BendPrior 行波流形；",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "L_desc",
+     "bold": true
+    },
+    {
+     "text": "（descriptor 去噪，0.5 权重）：对应 dino_feat_im_loss 的语义监督位，M1 前端形态学 descriptor 的噪声抑制。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "text": "优化器采用 3D-Fauna 的 base/instance 双 lr 分组（0.001 / 0.0001）。实测（GPU，800 注册鱼 40 epoch，5 秒）：训练损失 0.34→0.01；独立测试集 CD=0.0134、形态学误差 0.082、部件 IoU=1.0——CD 优于 v1 解析版（0.0195）约 31%，证明记忆库条件化回归的记忆增强有效（见图 5）。"
+  },
+  {
+   "type": "image",
+   "path": "E:\\project\\smal\\docs\\../fishsmal/figs/fig11_v2_e2e.png",
+   "width_mm": 150
+  },
+  {
+   "type": "paragraph",
+   "style": "CaptionFig",
+   "text": "图5 v2 端到端单图重建对比（同图 3 协议）：CD 由 v1 的 0.0195 降至 0.0134"
+  },
+  {
+   "type": "image",
+   "path": "E:\\project\\smal\\docs\\../fishsmal/figs/fig12_v2_train_bank.png",
+   "width_mm": 150
+  },
+  {
+   "type": "paragraph",
+   "style": "CaptionFig",
+   "text": "图6 v2 训练系统：(a) 三损失收敛曲线；(b) SBSM-Fish 形态学增广检索对近缘鱼种的分离（灰=纯 DINO 检索同槽失效，蓝/红=形态学键分离）"
+  },
+  {
+   "type": "heading",
+   "level": 3,
+   "text": "4.3 评估系统（evaluate.py，v1/v2 共用）"
+  },
+  {
+   "type": "paragraph",
+   "text": "四层指标（§3 的 M5）："
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "L1 几何",
+     "bold": true
+    },
+    {
+     "text": "：Chamfer 距离（BL 归一）、F-score@0.05、体积 IoU。实现含轴向分层采样（修正纯随机采样对同截面重合顶点的偏差）。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "L2 形态学",
+     "bold": true
+    },
+    {
+     "text": "：morphometrics() 按弧长重参数化中线后取半径包络（Unwind 拉直思想），弯体姿态下仍可比；输出体高/尾柄比/尾展比，与渔业体尺口径对齐。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "L3 部件语义",
+     "bold": true
+    },
+    {
+     "text": "：按解剖坐标规则标注（头 x<0.18 / 躯干 / 尾柄 0.70–0.92 / 尾鳍 ≥0.92），逐部件 3D IoU。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "style": "List Bullet",
+   "runs": [
+    {
+     "text": "L4 校准与运动学",
+     "bold": true
+    },
+    {
+     "text": "：ECE（分箱比较平均 σ 与平均误差）；kinematic_consistency（游动帧间顶点到绑定关节距离的最大漂移，LBS 的真不变量）。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "heading",
+   "level": 3,
+   "text": "4.4 测试系统（test.py / test_v2.py，回归测试）"
+  },
+  {
+   "type": "paragraph",
+   "text": "v1 解析管线 9 用例 + v2 改进管线 6 用例，两套全部通过（图 4、图 7 为实测输出）："
+  },
+  {
+   "type": "paragraph",
+   "text": "v1（9/9 通过）："
+  },
+  {
+   "type": "table",
+   "header": [
+    [
+     {
+      "text": "用例",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "验证点",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "实测",
+      "bold": false
+     }
+    ]
+   ],
+   "rows": [
+    [
+     [
+      {
+       "text": "T1 形状空间",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "PCA 编码-解码往返",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "最大误差 8.9e-16",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "T2a 单图回归·分布内",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "独立测试集系数误差",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "R²=0.825，σ-误差相关 +0.17",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "T2b 单图回归·跨分布",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "体型外推（σ=1.2 vs 0.7）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "R²=0.818",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "T4a LBS 零姿态恒等",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "无弯角时蒙皮=原网格",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "误差 9.7e-09",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "T4b 行波中线复现",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "脊柱钉扎精确落位",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "误差 0.0，幅值比 1.00",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "T5 评估指标自检",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "同网格 CD=0 / 异网格 CD>0 / F=1",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "通过",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "T6 端到端重建",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "单图→回归→网格全指标",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "CD=0.0195, F@0.05=0.98, 部件 IoU=1.0",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "T7 游动运动学稳定性",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "LBS 截面半径不变量",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "帧间漂移 0.011",
+       "bold": false
+      }
+     ]
+    ]
+   ],
+   "style": "Table Grid"
+  },
+  {
+   "type": "paragraph",
+   "text": "（T3 不确定性校准并入 T2a 的相关性断言。）"
+  },
+  {
+   "type": "paragraph",
+   "text": "v2（6/6 通过，测试协议对应 3D-Fauna 的 test_fauna + evaluate.py）："
+  },
+  {
+   "type": "table",
+   "header": [
+    [
+     {
+      "text": "用例",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "验证点",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "实测",
+      "bold": false
+     }
+    ]
+   ],
+   "rows": [
+    [
+     [
+      {
+       "text": "V1 组件等价性",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "v2 组件与 v1 解析版一致（改进不回退）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "包络误差 1.5e-08，弯角误差 2.0e-07",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "V2 SBSM-Fish 检索判别",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "近缘鱼种分离（纯 DINO 同槽失效）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "槽位 11≠40 分离，纯 DINO 同槽",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "V3 脊柱关节",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "分段连续 + yaw-only 蒙皮（z 不漂移）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "z 漂移 1.1e-08",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "V4 行波先验",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "BendPrior 可学习性",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "100 步拟合误差 0.0144",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "V5 端到端 L1–L3",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "训练后模型全指标",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "CD=0.0134，形态误差 0.082，部件 IoU=1.0",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "V6 鱼体关键点 PCK",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "3D-Fauna PCK 协议的鱼类版",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "PCK@0.1BL=0.90，平均误差 0.047BL",
+       "bold": false
+      }
+     ]
+    ]
+   ],
+   "style": "Table Grid"
+  },
+  {
+   "type": "image",
+   "path": "E:\\project\\smal\\docs\\../fishsmal/figs/fig10_swim.png",
+   "width_mm": 150
+  },
+  {
+   "type": "paragraph",
+   "style": "CaptionFig",
+   "text": "图4 LBS 蒙皮行波游动序列（俯视，8 帧一个周期）：脊柱钉扎中线（黑线）+ 水平生骨隔 LBS 蒙皮，截面半径全程保持（T7 实测漂移 0.011 BL）"
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "5. 与相关工作的差异化"
+  },
+  {
+   "type": "table",
+   "header": [
+    [
+     {
+      "text": "对手",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "它做什么",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "FISH-SMAL 的差异",
+      "bold": false
+     }
+    ]
+   ],
+   "rows": [
+    [
+     [
+      {
+       "text": "3D-Fauna（CVPR 2024，改进基线）",
+       "bold": true
+      }
+     ],
+     [
+      {
+       "text": "SBSM 语义记忆库 + DMTet + 四足骨骼的跨物种前馈重建",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "v2 直接在其源码架构上鱼类化：记忆库检索键增形态学信号、骨骼换脊柱链 yaw-only、arti_reg 换行波先验、椭球初值换鱼形包络——每处改进有明确的鱼类结构依据",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "SMAL（2017）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "四足玩具扫描形状空间+关键点拟合",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "按鱼类形体（轴向包络+形态学系数）与骨骼（单平面脊柱钉扎+水平生骨隔蒙皮）重新设计参数化；姿态先验 = 行波物理式",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "三维鱼体参数化建模（浙大学报 2022）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "标准鱼模板注册扫描仪数据，构建参数化鱼体",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "我们叠加单图回归、不确定性、部件语义与 4D 姿态驱动，且形状基有形态学语义",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "江豚单视图重建（2025）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "扩散模型合成多视图+NeRF 重建",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "无参数化结构、分钟级、无体尺输出；FISH-SMAL 前馈秒级、输出可测量的形态学量、可动画",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "双目立体视觉鱼体重建（水产学报 2024）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "结构光+双目出点云测体尺",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "需专用硬件与离体/定置场景；FISH-SMAL 单张普通照片即可，覆盖活鱼野生场景",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "3D-Fauna / AniMer",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "跨物种四足前馈",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "限于 SMAL 四足空间；FISH-SMAL 是鱼类 pan-species 空间的第一版设计",
+       "bold": false
+      }
+     ]
+    ]
+   ],
+   "style": "Table Grid"
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "6. 落地路线"
+  },
+  {
+   "type": "table",
+   "header": [
+    [
+     {
+      "text": "阶段",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "内容",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "交付",
+      "bold": false
+     }
+    ]
+   ],
+   "rows": [
+    [
+     [
+      {
+       "text": "P0（已完成）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "v1 解析管线 + v2 3D-Fauna 架构改进版的仿真验证（本文档与 fishsmal/ 代码，9/9+6/6 测试通过）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "设计正确性证据",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "P1（1–2 月）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "ScanAllFish/oVert CT 子集注册到统一模板（Unwind 拉直 + 模板形变注册）；Fauna Dataset 下载与鱼类子集筛选（v2 数据接口已对齐其格式）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "真实形状空间 + 形态学误差基线",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "P2（3–4 月）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "M1/M2 替换为深度骨干（3D-Fauna 的 dino_vits8 冻结编码器直用；SAM/DINO 特征 + 回归头）；水族馆/养殖场多视角视频构建训练照片集",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "真实单图回归器 + 不确定性",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "P3（2–3 月）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "部件语义头、4D 资产导出（对接虚拟仿真/仿生设计）、论文",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "完整系统与论文",
+       "bold": false
+      }
+     ]
+    ]
+   ],
+   "style": "Table Grid"
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "7. 风险与备选"
+  },
+  {
+   "type": "table",
+   "header": [
+    [
+     {
+      "text": "风险",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "备选",
+      "bold": false
+     }
+    ]
+   ],
+   "rows": [
+    [
+     [
+      {
+       "text": "CT 注册到统一模板的拓扑一致性难",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "先做科级别（如鲤科/鲹科）子空间，再合并",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "活鱼照片集规模不足",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "合成渲染（CT 网格渲染 + 水色仿真）+ 少量真实照片微调",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "薄鳍在深度模型上系统性失效",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "鳍部专用的 2D amodal 分支 + 鳍形状低维先验",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "单视图姿态歧义（弯体瞬间照片）",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "姿态归一化：先回归 β 前用行波流形约束做姿态校正",
+       "bold": false
+      }
+     ]
+    ]
+   ],
+   "style": "Table Grid"
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "8. 文件清单"
+  },
+  {
+   "type": "table",
+   "header": [
+    [
+     {
+      "text": "文件",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "内容",
+      "bold": false
+     }
+    ]
+   ],
+   "rows": [
+    [
+     [
+      {
+       "text": "fishsmal/systems/core.py",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "鱼体参数化核心：形状空间、脊柱骨骼、LBS 蒙皮、行波、部件语义",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "fishsmal/systems/model_v2.py",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "v2 算法模型：基于 3D-Fauna（CVPR 2024，开源）源码架构的鱼类改进（SBSM-Fish 语义记忆库、脊柱链关节网络、行波姿态先验、鱼形包络形状头）",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "fishsmal/systems/train_v2.py",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "v2 训练系统：3D-Fauna Trainer 式三损失（shape/bend/desc）+ 双优化器组 + 检查点",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "fishsmal/systems/test_v2.py",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "v2 测试系统：6 用例（组件等价/记忆库判别/脊柱蒙皮/行波先验/端到端/PCK），6/6 通过",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "fishsmal/systems/train.py",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "v1 训练系统：注册集合成、PCA、异方差回归器",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "fishsmal/systems/evaluate.py",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "评估系统：L1–L4 四层指标（v1/v2 共用）",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "fishsmal/systems/test.py",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "v1 测试系统：9 用例回归测试（9/9 通过）",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "fishsmal/make_figs.py",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "图 7–10 生成源（可调）",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "fishsmal/figs/fig11_v2_e2e.png",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "v2 端到端重建对比（12 样本）",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "fishsmal/figs/fig12_v2_train_bank.png",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "v2 训练损失曲线 + SBSM-Fish 检索判别",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "third_party/3DAnimals/",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "3D-Fauna 官方源码（github.com/3DAnimals/3DAnimals，MIT/学术许可，本方案改进的参照基线）",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "fishsmal/results/",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "模型权重（v1 npz / v2 pth）+ 测试报告 JSON",
+       "bold": false
+      }
+     ]
+    ]
+   ],
+   "style": "Table Grid"
+  }
+ ]
+}

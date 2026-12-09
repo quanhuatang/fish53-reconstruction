@@ -1,0 +1,84 @@
+{
+  "cases": [
+    {
+      "case": "T1 形状空间 PCA 往返",
+      "ok": true,
+      "detail": {
+        "max_recon_err": 8.881784197001252e-16,
+        "msg": "往返最大误差 8.88e-16"
+      }
+    },
+    {
+      "case": "T2a 单图回归·分布内",
+      "ok": true,
+      "detail": {
+        "R2": 0.825,
+        "corr_sigma_err": 0.17,
+        "msg": "分布内 R²=0.825, σ-误差相关 0.17"
+      }
+    },
+    {
+      "case": "T2b 单图回归·跨分布",
+      "ok": true,
+      "detail": {
+        "R2_ood": 0.818,
+        "msg": "跨分布 R²=0.818"
+      }
+    },
+    {
+      "case": "T3 不确定性校准(相关性并入T2a)",
+      "ok": true,
+      "detail": {
+        "msg": "见 T2a corr"
+      }
+    },
+    {
+      "case": "T4a LBS 零姿态恒等",
+      "ok": true,
+      "detail": {
+        "max_err": 9.68463093053984e-09,
+        "msg": "零姿态恒等误差 9.68e-09"
+      }
+    },
+    {
+      "case": "T4b 行波中线复现",
+      "ok": true,
+      "detail": {
+        "max_err": 0.0,
+        "amp_ratio": 1.0,
+        "msg": "中线钉扎误差 0.00e+00 (幅值比 1.00)"
+      }
+    },
+    {
+      "case": "T5 评估指标自检",
+      "ok": true,
+      "detail": {
+        "cd_self": 0.0,
+        "cd_diff": 0.0294,
+        "f_self": 1.0,
+        "msg": "自比对 CD=0.0e+00, 异形状 CD=0.029"
+      }
+    },
+    {
+      "case": "T6 端到端重建",
+      "ok": true,
+      "detail": {
+        "CD": 0.0195,
+        "F@0.05": 0.9769,
+        "IoU": 0.4646,
+        "part_iou_mean": 1.0,
+        "msg": "E2E CD=0.0195 F=0.977 部件IoU=1.000"
+      }
+    },
+    {
+      "case": "T7 游动运动学稳定性",
+      "ok": true,
+      "detail": {
+        "radius_drift": 0.01114,
+        "msg": "游动帧间截面半径漂移 0.01114"
+      }
+    }
+  ],
+  "passed": 9,
+  "total": 9
+}

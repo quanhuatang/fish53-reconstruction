@@ -1,0 +1,62 @@
+{
+  "cases": [
+    {
+      "case": "V1 组件等价性（v2 vs v1 解析版）",
+      "ok": true,
+      "detail": {
+        "env_err": 1.4724843649949193e-08,
+        "bend_err": 2.0285604462877416e-07,
+        "msg": "包络误差 1.5e-08，弯角误差 2.0e-07"
+      }
+    },
+    {
+      "case": "V2 SBSM-Fish 形态学检索判别力",
+      "ok": true,
+      "detail": {
+        "top_a": 11,
+        "top_b": 40,
+        "dino_same_slot": true,
+        "msg": "形态学 key 分离检索 (11≠40)；纯 DINO 同槽=True"
+      }
+    },
+    {
+      "case": "V3 脊柱关节与 yaw-only 蒙皮",
+      "ok": true,
+      "detail": {
+        "segments_ok": true,
+        "z_drift": 1.1175870895385742e-08,
+        "msg": "分段连续=True，z 漂移 1.1e-08"
+      }
+    },
+    {
+      "case": "V4 BendPrior 行波可学习性",
+      "ok": true,
+      "detail": {
+        "fit_err": 0.0144,
+        "msg": "100 步后波形拟合误差 0.0144"
+      }
+    },
+    {
+      "case": "V5 端到端 L1–L3 指标",
+      "ok": true,
+      "detail": {
+        "n": 40,
+        "CD": 0.0134,
+        "morph_err_max": 0.0823,
+        "part_iou": 1.0,
+        "msg": "CD=0.0134 形态误差=0.0823 部件IoU=1.0 (n=40)"
+      }
+    },
+    {
+      "case": "V6 鱼体关键点 PCK",
+      "ok": true,
+      "detail": {
+        "pck@0.1": 0.9,
+        "mean_err": 0.0469,
+        "msg": "关键点 PCK@0.1BL=0.90，平均误差 0.047BL"
+      }
+    }
+  ],
+  "passed": 6,
+  "total": 6
+}

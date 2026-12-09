@@ -1,0 +1,2268 @@
+{
+ "page": {
+  "size": "A4",
+  "margins_mm": {
+   "top": 25,
+   "bottom": 25,
+   "left": 25,
+   "right": 25
+  }
+ },
+ "footer_page_numbers": true,
+ "styles": [
+  {
+   "name": "CaptionFig",
+   "base": "Normal",
+   "font": "黑体",
+   "size_pt": 10.5,
+   "bold": false,
+   "color": "333333"
+  }
+ ],
+ "blocks": [
+  {
+   "type": "heading",
+   "level": 1,
+   "text": "单图三维建模：研究现状、技术路线与创新方案（期刊文献增强版）"
+  },
+  {
+   "type": "paragraph",
+   "text": "> 更新日期：2026-11-23。本文档在既有会议文献综述（2026-11-19 版，见 01-研究综述.md）基础上，"
+  },
+  {
+   "type": "paragraph",
+   "text": "> 补充近 5 年（2021–2026）SCI 二区以上期刊文献 45 篇（[1]–[45]，经 Crossref 逐条核实）"
+  },
+  {
+   "type": "paragraph",
+   "text": "> 与中文核心期刊文献 42 篇（[46]–[87]，经期刊官网与知网检索接口核实），"
+  },
+  {
+   "type": "paragraph",
+   "text": "> 重新总结研究现状、归纳技术路线、分析尚待解决的问题、给出项目技术路线与创新点。"
+  },
+  {
+   "type": "paragraph",
+   "text": "> 题录清单见 [refs-en-sci.md](refs-en-sci.md) 与 [refs-cn-core.md](refs-cn-core.md)。"
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "一、研究现状"
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "单图三维建模（single-image 3D modeling）指从单张 RGB 图像恢复或生成三维几何（含纹理/PBR）的技术。单目图像本质上丢失深度与遮挡区域信息，该问题在几何上是",
+     "bold": false
+    },
+    {
+     "text": "病态问题（ill-posed problem）",
+     "bold": true
+    },
+    {
+     "text": "：同一张图片对应无穷多个合理的三维解释。全部现有方法的共同本质是\"用什么先验补足单张图片缺失的信息\"。围绕这一核心问题，可将研究现状分解为四个递进的子问题：①单目病态几何如何恢复（深度/几何先验）；②不可见部分如何补全（生成先验）；③稀疏观测下神经场如何稳健优化（表示先验）；④重建/生成结果如何获得结构与语义（结构先验）。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "heading",
+   "level": 3,
+   "text": "1.1 子问题一：单目病态几何恢复——深度估计与单视图三维重建"
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "国外进展",
+     "bold": true
+    },
+    {
+     "text": "。单视图三维物体重建经历了从体素/点云回归到几何-结构联合学习的演进：视图感知的几何-结构联合学习（View-Aware Geometry-Structure Joint Learning）在 TPAMI 上确立了\"重建不仅要像素证据、还要结构合理性\"的原则",
+     "bold": false
+    },
+    {
+     "text": "[3]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "；姿态不变重建",
+     "bold": false
+    },
+    {
+     "text": "[2]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、跨类别知识迁移的零样本点云重建",
+     "bold": false
+    },
+    {
+     "text": "[5]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "持续提升泛化能力；单图联合手-物体重建",
+     "bold": false
+    },
+    {
+     "text": "[1]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、单图人脸形状与纹理联合补全",
+     "bold": false
+    },
+    {
+     "text": "[4]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "展示了任务耦合带来的相互约束收益；面向鲁棒性的工作开始用生成先验显式缓解单视图约束",
+     "bold": false
+    },
+    {
+     "text": "[8]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "。单目深度侧，Transformer 与 CNN 融合的自监督方法",
+     "bold": false
+    },
+    {
+     "text": "[6]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、相对深度知识蒸馏",
+     "bold": false
+    },
+    {
+     "text": "[9]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "把精度与泛化性持续推高；会议侧 Depth Anything 系列、MoGe-2、UniDepth V2 已使\"单图→度量点图+内参\"成为可复用底座，VGGT（CVPR 2025 最佳论文）进一步把点图回归统一为任意视图数的一次前馈。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "国内进展",
+     "bold": true
+    },
+    {
+     "text": "。国内在该子问题上的成果集中于权威综述与方法改进：江俊君等",
+     "bold": false
+    },
+    {
+     "text": "[46]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "与宋巍等",
+     "bold": false
+    },
+    {
+     "text": "[47]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "系统梳理了监督/无监督/半监督单目深度估计方法体系，吴一全等",
+     "bold": false
+    },
+    {
+     "text": "[76]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "补充了最新方法谱系；刘草等",
+     "bold": false
+    },
+    {
+     "text": "[50]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "按 15 个小类总结了单视图三维物体重建方法；方法层面，改进 Pix2Vox 的体素重建网络",
+     "bold": false
+    },
+    {
+     "text": "[53]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、保特征的单幅图像网格重建",
+     "bold": false
+    },
+    {
+     "text": "[52]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、融合卷积 CR-FFD 与偏置 Transformer 胶囊网络的点云重建",
+     "bold": false
+    },
+    {
+     "text": "[51]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、逼真 3D 人脸重建",
+     "bold": false
+    },
+    {
+     "text": "[54]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "持续推进精度；面向自监督单目深度，光流解耦与边缘补偿",
+     "bold": false
+    },
+    {
+     "text": "[79]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、图像边缘相似性约束",
+     "bold": false
+    },
+    {
+     "text": "[81]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "等改进不断涌现；国内学者还从 NeRF、点云处理到年度前沿趋势给出了体系化综述",
+     "bold": false
+    },
+    {
+     "text": "[61-64]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "[77][78]，樊铭瑞等",
+     "bold": false
+    },
+    {
+     "text": "[56]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "则从多视图立体视角补齐了稠密重建一侧。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "差距判断",
+     "bold": true
+    },
+    {
+     "text": "：单目几何恢复已高度成熟且底座化，但",
+     "bold": false
+    },
+    {
+     "text": "不确定性输出（证据式深度方差）刚刚起步、且与下游三维生成脱节",
+     "bold": true
+    },
+    {
+     "text": "——深度模型知道\"哪里模糊\"，却无人把这一信息传递给重建/生成管线。本课题切入点：把深度不确定性作为单图三维建模的可传递先验（对应研究内容一）。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "heading",
+   "level": 3,
+   "text": "1.2 子问题二：不可见部分补全——生成式 image-to-3D"
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "国外进展",
+     "bold": true
+    },
+    {
+     "text": "。生成式路线四年完成四次范式跃迁：SDS 逐实例优化（2022–2023）→ LRM 式大前馈重建（2023–2024）→ 原生 3D 潜空间扩散（2024–2025，TRELLIS/Hunyuan3D 确立）→ 统一化/部件级/超分辨率（2025–2026）。期刊侧证据链完整：局部注意力 SDF 扩散实现可控形状生成",
+     "bold": false
+    },
+    {
+     "text": "[10]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "；指令驱动的单图三维生成（Instruct Pix-to-3D）",
+     "bold": false
+    },
+    {
+     "text": "[11]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "与多视图姿态标准化的高效角色生成（CharacterGen）",
+     "bold": false
+    },
+    {
+     "text": "[12]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "落地单图输入；几何-外观联合优化的文本到三维",
+     "bold": false
+    },
+    {
+     "text": "[13]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、多视图扩散先验结合高斯泼溅的几何一致生成",
+     "bold": false
+    },
+    {
+     "text": "[17]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、对象一致性蒸馏",
+     "bold": false
+    },
+    {
+     "text": "[19]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、物理引导布局的组合场景生成",
+     "bold": false
+    },
+    {
+     "text": "[18]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "分别从不同侧面抑制生成幻觉；语义与多视图一致性并重的 SeMv-3D",
+     "bold": false
+    },
+    {
+     "text": "[14]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、部件感知的神经体素场潜空间扩散",
+     "bold": false
+    },
+    {
+     "text": "[15]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "以及",
+     "bold": false
+    },
+    {
+     "text": "不确定性感知的图像到三维生成不一致校正（RIGI）",
+     "bold": true
+    },
+    {
+     "text": "[16]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "标志着期刊界已开始直面\"保真 vs 合理\"矛盾。会议侧 TRELLIS.2（O-Voxel、MIT 开源含训练代码）、Hunyuan3D 2.1/3.0、PartCrafter（单图一次生成 2–16 个语义部件）构成本阶段技术顶点。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "国内进展",
+     "bold": true
+    },
+    {
+     "text": "。陈智能等",
+     "bold": false
+    },
+    {
+     "text": "[82]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "系统综述了跨模态 3D 生成原理与前沿；晏轶超等",
+     "bold": false
+    },
+    {
+     "text": "[68]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "从表示、渲染、学习三维度综述生成式三维数字人；卢丽华等",
+     "bold": false
+    },
+    {
+     "text": "[60]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "综述了 NeRF/3DGS 上的文本指导三维编辑；方法层面，分数蒸馏采样与时间步长优化的文本到三维高斯人体生成",
+     "bold": false
+    },
+    {
+     "text": "[83]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、程序内容生成结合扩散模型的图像到三维瓷瓶生成、富文本三维高斯生成与色彩编辑",
+     "bold": false
+    },
+    {
+     "text": "[57]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "展示了国内在生成管线的落地能力；大模型驱动的三维资产程序化生成与评估",
+     "bold": false
+    },
+    {
+     "text": "[58]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "开始建立评测视角。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "差距判断",
+     "bold": true
+    },
+    {
+     "text": "：生成骨干已足够强大且开源可用（TRELLIS.2/Hunyuan3D 2.1），但",
+     "bold": false
+    },
+    {
+     "text": "语义信息在管线入口即被丢弃",
+     "bold": true
+    },
+    {
+     "text": "——主流管线前置 rembg 二值抠图，无部件层级、无不确定性；生成结果的\"合理（plausible）\"与输入的\"忠实（faithful）\"之间缺乏结构化对账机制。本课题切入点：语义部件层级 + 联合不确定性作为生成过程的显式条件（对应研究内容二）。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "heading",
+   "level": 3,
+   "text": "1.3 子问题三：稀疏观测下的神经场稳健重建（NeRF / 3DGS）"
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "国外进展",
+     "bold": true
+    },
+    {
+     "text": "。作为单图极限与稠密多视图之间的过渡带，稀疏视图神经场重建在期刊上形成密集证据：级联泛化 NeRF",
+     "bold": false
+    },
+    {
+     "text": "[20]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、稀疏视图去模糊 NeRF（Sparse-DeRF）",
+     "bold": false
+    },
+    {
+     "text": "[21]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、几何正则与区域探索的稀疏高斯辐射场",
+     "bold": false
+    },
+    {
+     "text": "[22]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、稀疏输入快速辐射场",
+     "bold": false
+    },
+    {
+     "text": "[23]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、显式对应匹配的泛化 NeRF",
+     "bold": false
+    },
+    {
+     "text": "[24]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "；3DGS 侧，像素级可见性正则",
+     "bold": false
+    },
+    {
+     "text": "[25]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、未见视角正则",
+     "bold": false
+    },
+    {
+     "text": "[26]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、几何一致性增强",
+     "bold": false
+    },
+    {
+     "text": "[27]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、单立体对光场显示",
+     "bold": false
+    },
+    {
+     "text": "[28]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "分别针对稀疏化后的退化模式给出正则方案；跨重投影注意力的泛化语义辐射场",
+     "bold": false
+    },
+    {
+     "text": "[29]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "与人类感知偏好优化的少样本新视图合成",
+     "bold": false
+    },
+    {
+     "text": "[30]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "把语义与感知质量引入稀疏设定。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "国内进展",
+     "bold": true
+    },
+    {
+     "text": "。陈涛等",
+     "bold": false
+    },
+    {
+     "text": "[59]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、李吉洋等",
+     "bold": false
+    },
+    {
+     "text": "[61]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "综述 NeRF 技术体系；连振晗等",
+     "bold": false
+    },
+    {
+     "text": "[65]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "梳理动态 3DGS 重建三类范式；王俊超等",
+     "bold": false
+    },
+    {
+     "text": "[67]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "综述 NeRF/3DGS 虚拟人重建与驱动；李丽芬等",
+     "bold": false
+    },
+    {
+     "text": "[66]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "综述 3DGS 语义扩展；谭臻等",
+     "bold": false
+    },
+    {
+     "text": "[71]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "讨论高斯溅射给 SLAM 带来的新机遇；方法层面，语义嵌入 3DGS 的双路径重建",
+     "bold": false
+    },
+    {
+     "text": "[72]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、开放词汇语义增强的 3DGS-SLAM",
+     "bold": false
+    },
+    {
+     "text": "[73]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、混合三平面高斯溅射的高效单视图车辆重建",
+     "bold": false
+    },
+    {
+     "text": "[74]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、单目深度模糊感知估计的少视图 3DGS 重建",
+     "bold": false
+    },
+    {
+     "text": "[75]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、神经场逆渲染综述",
+     "bold": false
+    },
+    {
+     "text": "[80]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "持续把稀疏/单图设定推向实用。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "差距判断",
+     "bold": true
+    },
+    {
+     "text": "：稀疏视图的正则化手段丰富（深度先验、可见性、几何一致性），但",
+     "bold": false
+    },
+    {
+     "text": "各先验均确定性串联、逐场景优化",
+     "bold": true
+    },
+    {
+     "text": "；国内工作",
+     "bold": false
+    },
+    {
+     "text": "[75]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "已开始用\"深度模糊感知\"服务少视图重建，验证了不确定性价值，但仍限单模态、单环节。本课题切入点：跨模态（语义×深度）不确定性在生成管线中的联合建模（对应研究内容一、二的枢纽）。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "heading",
+   "level": 3,
+   "text": "1.4 子问题四：结构先验——参数化模型与语义三维理解"
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "国外进展",
+     "bold": true
+    },
+    {
+     "text": "。参数化模型线：单图交互手姿态与形状估计",
+     "bold": false
+    },
+    {
+     "text": "[31]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、三维人体姿态与网格恢复深度学习综述",
+     "bold": false
+    },
+    {
+     "text": "[32]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、环境可供性辅助人体估计（LEAPSE）",
+     "bold": false
+    },
+    {
+     "text": "[33]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、解析-神经混合逆运动学（SMPL-IKS）",
+     "bold": false
+    },
+    {
+     "text": "[34]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、LiDAR 人体网格恢复",
+     "bold": false
+    },
+    {
+     "text": "[35]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、不确定性引导扩散的三维人体姿态估计",
+     "bold": false
+    },
+    {
+     "text": "[36]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、文本关键点多级语义引导的人体网格恢复",
+     "bold": false
+    },
+    {
+     "text": "[37]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "共同表明：",
+     "bold": false
+    },
+    {
+     "text": "结构先验 + 语义引导",
+     "bold": true
+    },
+    {
+     "text": "是人体线近五年的主旋律；不确定性",
+     "bold": false
+    },
+    {
+     "text": "[36]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "与语义层级",
+     "bold": false
+    },
+    {
+     "text": "[37]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "已被证明有效。会议侧 SMAL 家族（SMAL→SMALR→3D-Fauna→AniMer→RAW）完成从玩具扫描 PCA 空间到跨物种前馈的演进。语义三维理解线：语言驱动开放世界实例级理解（Lowis3D）",
+     "bold": false
+    },
+    {
+     "text": "[38]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、开放词汇三维实例分割",
+     "bold": false
+    },
+    {
+     "text": "[39]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "[40]、免训练开放词汇场景理解（SAM3D）",
+     "bold": false
+    },
+    {
+     "text": "[41]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、语义概率驱动的高效开放词汇理解",
+     "bold": false
+    },
+    {
+     "text": "[42]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、3DGS 开放词汇场景理解",
+     "bold": false
+    },
+    {
+     "text": "[43]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "[45]、双曲层次场景图",
+     "bold": false
+    },
+    {
+     "text": "[44]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "，以及水下声呐单图三维点云重建",
+     "bold": false
+    },
+    {
+     "text": "[7]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "等极端成像场景的扩展，把\"开放词汇语义→三维结构\"推进到实例与层级粒度。Meta 的 SAM 3 / SAM 3D Objects（2025-11）完成\"概念点选→单图 3D 化\"工程合流，但语义仍停留在实例选择层面。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "国内进展",
+     "bold": true
+    },
+    {
+     "text": "。郭裕兰等",
+     "bold": false
+    },
+    {
+     "text": "[48]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "的三维视觉前沿进展与杨航等",
+     "bold": false
+    },
+    {
+     "text": "[49]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "的图像三维重建综述给出全景；张康等",
+     "bold": false
+    },
+    {
+     "text": "[69]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "综述 RGB-D 语义场景补全，李娇娇等",
+     "bold": false
+    },
+    {
+     "text": "[63]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、韩冰等",
+     "bold": false
+    },
+    {
+     "text": "[64]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "综述点云处理与卷积算子；冯明涛等",
+     "bold": false
+    },
+    {
+     "text": "[70]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "综述多模态大模型驱动的三维视觉理解，雷印杰等",
+     "bold": false
+    },
+    {
+     "text": "[84]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "梳理\"三维视觉-语言\"推理；王晨等",
+     "bold": false
+    },
+    {
+     "text": "[85]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "综述 RGB-D 语义分割；多视角立体匹配综述",
+     "bold": false
+    },
+    {
+     "text": "[55]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "[56]补齐 MVS 视角；仇志江等^[78b]综述三维点云场景语义分割。参数化模型侧，双调和三维人体参数化模型",
+     "bold": false
+    },
+    {
+     "text": "[86]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、多级拓扑图卷积的可变形着装人体重建",
+     "bold": false
+    },
+    {
+     "text": "[87]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、多模态信息引导的数字人运动生成",
+     "bold": false
+    },
+    {
+     "text": "[57]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "体现国内在结构化人体/物体建模上的持续投入，面向深度学习的点云补全综述",
+     "bold": false
+    },
+    {
+     "text": "[58]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "与三维点云场景语义分割综述^[78b]则补齐了部件级几何理解视角。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "差距判断",
+     "bold": true
+    },
+    {
+     "text": "：语义三维理解已在",
+     "bold": false
+    },
+    {
+     "text": "多视图场景",
+     "bold": true
+    },
+    {
+     "text": "（SLAM/场景图/实例分割）充分展开，参数模型已证明",
+     "bold": false
+    },
+    {
+     "text": "语义部位结构",
+     "bold": true
+    },
+    {
+     "text": "的有效性，但两者均未进入",
+     "bold": false
+    },
+    {
+     "text": "单图三维生成",
+     "bold": true
+    },
+    {
+     "text": "管线：语义部位↔生成网格拓扑的绑定、部件级语义正确性评测均属空白。本课题切入点：以参数空间锚定赋予生成资产结构先验与可动画性，并构建单图 3D 语义评测基准（对应研究内容三、四）。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "总体判断",
+     "bold": true
+    },
+    {
+     "text": "：四条技术线（前馈几何、生成式、参数化模型、语义系统）各自高度成熟并在 2025–2026 加速融合，但融合方式仍是\"采样级软引导\"或\"入口级抠图\"；",
+     "bold": false
+    },
+    {
+     "text": "贯通\"语义结构—不确定性—生成拓扑—参数锚定\"全链条的系统性方案仍属空白",
+     "bold": true
+    },
+    {
+     "text": "——这正是本课题的定位。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "二、技术路线归纳"
+  },
+  {
+   "type": "paragraph",
+   "text": "综合期刊与会议文献，单图三维建模的技术路线可归纳为下表四条主线及其融合关系："
+  },
+  {
+   "type": "table",
+   "header": [
+    [
+     {
+      "text": "技术线",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "先验来源",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "输出表示",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "期刊证据（代表）",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "会议证据（代表）",
+      "bold": false
+     }
+    ]
+   ],
+   "rows": [
+    [
+     [
+      {
+       "text": "A 前馈几何重建",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "大规模多视图几何数据",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "点图/深度/高斯",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "[3][6][8][9]",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "DUSt3R、VGGT、π³、DA3",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "B 生成式 image-to-3D",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "3D 资产 + 扩散模型",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "网格/3D 潜变量",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "[10]–[19]",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "TRELLIS.2、Hunyuan3D、PartCrafter",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "C 稀疏视图神经场",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "跨场景泛化先验",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "NeRF / 3DGS",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "[20]–[30]、[72]–[75]",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "Sparse-DeRF、FSGS 类",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "D 参数化模型与语义",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "形状统计/语义基础模型",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "参数网格/语义场",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "[31]–[45]、[65]–[71]",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "SMPL/SMAL 家族、SAM 3/3D",
+       "bold": false
+      }
+     ]
+    ]
+   ],
+   "style": "Table Grid"
+  },
+  {
+   "type": "paragraph",
+   "text": "四线融合的共性趋势（期刊证据支撑）："
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "1. ",
+     "bold": false
+    },
+    {
+     "text": "前馈化与底座化",
+     "bold": true
+    },
+    {
+     "text": "：几何（VGGT/DA3）、生成（TRELLIS.2）、语义（SAM 3）均收敛为\"冻结大底座 + 轻量适配头\"；期刊侧泛化 NeRF",
+     "bold": false
+    },
+    {
+     "text": "[24]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、零样本点云重建",
+     "bold": false
+    },
+    {
+     "text": "[5]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "同理。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "2. ",
+     "bold": false
+    },
+    {
+     "text": "不确定性成为一等公民",
+     "bold": true
+    },
+    {
+     "text": "：证据式深度（DA3）、不确定性引导人体姿态",
+     "bold": false
+    },
+    {
+     "text": "[36]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、图像到三维不一致校正（RIGI）",
+     "bold": false
+    },
+    {
+     "text": "[16]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、深度模糊感知少视图重建（国内）",
+     "bold": false
+    },
+    {
+     "text": "[75]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "——但",
+     "bold": false
+    },
+    {
+     "text": "均为单线内部，跨模态联合不确定性建模空白",
+     "bold": true
+    },
+    {
+     "text": "。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "3. ",
+     "bold": false
+    },
+    {
+     "text": "结构化（部件/层级）成为竞争焦点",
+     "bold": true
+    },
+    {
+     "text": "：部件感知形状生成",
+     "bold": false
+    },
+    {
+     "text": "[15]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、PartCrafter、层级场景图",
+     "bold": false
+    },
+    {
+     "text": "[44]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、3DGS 语义扩展综述（国内）",
+     "bold": false
+    },
+    {
+     "text": "[66]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "——但部件语义与生成拓扑的显式耦合尚未实现。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "4. ",
+     "bold": false
+    },
+    {
+     "text": "语义-几何联合优化已获验证",
+     "bold": true
+    },
+    {
+     "text": "：语义嵌入 3DGS 双路径重建",
+     "bold": false
+    },
+    {
+     "text": "[72]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、语义辐射场",
+     "bold": false
+    },
+    {
+     "text": "[29]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、SeMv-3D 语义与多视图一致性并重",
+     "bold": false
+    },
+    {
+     "text": "[14]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、OPERA 感知引导采样（CD 降 24–30%）——语义信号对几何质量的增益已被独立证实，缺的是系统性框架。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "三、尚待解决的问题"
+  },
+  {
+   "type": "paragraph",
+   "text": "综合研究现状分析，尚待解决的问题可抽象为五项（每项给出本质抽象）："
+  },
+  {
+   "type": "table",
+   "header": [
+    [
+     {
+      "text": "#",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "问题",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "现状证据",
+      "bold": false
+     }
+    ],
+    [
+     {
+      "text": "本质抽象",
+      "bold": false
+     }
+    ]
+   ],
+   "rows": [
+    [
+     [
+      {
+       "text": "G1",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "语义停留在实例选择层：主流生成管线前置 rembg 二值抠图，SAM 3D 止步\"点选→3D\"",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "[11]–[15] 均无部件条件",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "结构化条件缺失问题：如何把部件层级语义转化为生成的显式条件",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "G2",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "深度与语义的不确定性从未联合建模：各线各自输出不确定性",
+       "bold": false
+      },
+      {
+       "text": "[16]",
+       "bold": false,
+       "superscript": true
+      },
+      {
+       "text": "[36][75]，无人融合传播到 3D",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "WonderWorld 硬阈值串联",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "病态性归因问题：如何量化\"哪里不可信\"并据此分配生成分支",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "G3",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "2D amodal 推理与 3D 遮挡补全割裂：HoloPart 在 3D 域补全、Amodal3R 未部件化",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "[15] 部件生成无 amodal 条件",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "跨域条件传递问题：遮挡区可见置信度如何显式条件化部件生成",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "G4",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "参数模型语义部位与生成网格拓扑脱节：SMAL 类部位结构（天然层级）无法约束 TRELLIS 类网格",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "[31]–[37] 止于人体估计",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "结构对齐问题：语义部位↔生成拓扑/形状参数段的绑定",
+       "bold": false
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "text": "G5",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "无单图 3D 语义评测基准：GSO/OmniObject3D/HY3D-Bench 只测几何与渲染",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "[58] 已意识到评估需求",
+       "bold": false
+      }
+     ],
+     [
+      {
+       "text": "评测缺位问题：部件级 3D IoU、语义编辑成功率等指标与数据集",
+       "bold": false
+      }
+     ]
+    ]
+   ],
+   "style": "Table Grid"
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "四、项目技术路线（SCULPT 方案）"
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "针对 G1–G5，提出 ",
+     "bold": false
+    },
+    {
+     "text": "SCULPT",
+     "bold": true
+    },
+    {
+     "text": "（Semantic-Constrained, Uncertainty-aware, Layered Part-based 3D Modeling from a Single Image，语义约束·不确定性感知·层级部件化单图三维建模），总体架构为五模块流水线：",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "M1 语义前端（全冻结 2D 基础模型组装，零训练）",
+     "bold": true
+    },
+    {
+     "text": "：SAM 3 PCS 以名词短语级联提示输出实例/部件层级树 T；2D amodal 补全输出部件遮挡掩码 {M_k}（遮挡区可见置信度由 amodal-visible 掩码差显式给出，直接回应 G3）；DINOv3 输出部件间语义对应图 C；Depth Anything 3 输出证据式深度 D 与方差 σ_d；SigLIP 2 输出部件语义嵌入。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "M3 不确定性桥（科学性核心，回应 G2）",
+     "bold": true
+    },
+    {
+     "text": "：语义置信 σ_s 由 SAM 3 presence/IoU 头与 amodal-visible 一致性联合给出；与深度方差 σ_d 不做独立性假设，采用协方差交叉（covariance intersection）融合为联合病态度 U——语义模糊与深度模糊强相关（透明/薄结构/遮挡边界），这正是文献中不确定性各自为政",
+     "bold": false
+    },
+    {
+     "text": "[16]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "[36][75]的根因；U 超阈值的部件进入多假设分支（通用物体的多假设生成此前仅人体网格有先例",
+     "bold": false
+    },
+    {
+     "text": "[36]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "）。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "M2 语义条件生成骨干（回应 G1/G3）",
+     "bold": true
+    },
+    {
+     "text": "：底座 TRELLIS.2（MIT 开源含训练代码，O-Voxel 支持非流形/开放曲面，适合部件拼接边界，自带 PBR）；只训练部件潜码适配器 + 部件图注意力偏置 + 几何条件旁路（<5% 参数，符合\"冻结底座+轻量头\"范式）：部件组合潜码以 amodal 掩码与语义嵌入为 cross-attention 条件（PartCrafter 式无条件去噪升级为 amodal 条件化）；层级树 T 的父子/邻接关系注入部件间注意力掩码约束连接拓扑；DA3 点图作为 ControlNet 式几何旁路替代 rembg 硬抠图。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "M4 参数空间锚定（回应 G4，SMAL 家族角色重定义）",
+     "bold": true
+    },
+    {
+     "text": "：对动物/人体等有参数模型的类别，经 DINOv3 对应点把生成网格部件绑定到 SMAL+/D-SMAL 语义部位，赋予三项能力——结构正则（部位形状先验作软约束，不限制整体表达力）；绑定即 rigged 的可动画性（对接国内三维数字人需求",
+     "bold": false
+    },
+    {
+     "text": "[68]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "[67]，免逐实例分钟级优化）；跨身份部件级一致（纹理/动作迁移坐标无关）。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "M5 PartSense-Bench 评测基准（回应 G5，独立贡献）",
+     "bold": true
+    },
+    {
+     "text": "：GSO + OmniObject3D 真实扫描物体 × PartImageNet 风格 2D 部件标注多视图投影生成 3D 部件真值；指标含 3D 部件 IoU、部件边界 F-score（几何×语义联合）、amodal 补全正确率、语义编辑成功率、不确定性校准（ECE）。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "实施路线",
+     "bold": true
+    },
+    {
+     "text": "：P1（1–2 月）语义前端组装 + 基准构建 + 裸骨干基线复现（TRELLIS.2/Hunyuan3D 2.1/PartCrafter/SAM 3D Objects）→ P2（3–4 月）不确定性桥 + 语义条件适配器训练（Objaverse 部件标注挖掘 + PartNet 层级标签 + Animal3D，约 8×A100×2 周）→ P3（2–3 月）参数锚定 + 系统整合 + 论文（目标 CVPR/ICCV 2027）。风险备选：SAM 3 许可受限则 SAM2.1+Grounding DINO 替代；TRELLIS.2 部件级改造收敛难则退 PartCrafter 底座；协方差融合收益不显著则退化逐区域独立阈值。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "五、创新性"
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "1. ",
+     "bold": false
+    },
+    {
+     "text": "首个把语义-深度不确定性联合建模引入单图三维建模的方法",
+     "bold": true
+    },
+    {
+     "text": "（对应 G2）：现有工作不确定性均止于单线内部——深度证据",
+     "bold": false
+    },
+    {
+     "text": "[16]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、人体姿态",
+     "bold": false
+    },
+    {
+     "text": "[36]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "、少视图重建",
+     "bold": false
+    },
+    {
+     "text": "[75]",
+     "bold": false,
+     "superscript": true
+    },
+    {
+     "text": "——本方案以协方差交叉融合跨模态不确定性并驱动多假设生成，把\"病态性归因\"从定性叙述变为可计算量。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "2. ",
+     "bold": false
+    },
+    {
+     "text": "amodal 部件语义条件化的部件级生成",
+     "bold": true
+    },
+    {
+     "text": "（对应 G1+G3）：不同于 PartCrafter 的无条件组合潜码去噪与 SAM 3D 的实例级语义，本方案以 amodal 部件掩码 + 部件层级树作为显式条件，使遮挡区域的推测轮廓直接进入生成过程，部件连接拓扑受部件图约束。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "3. ",
+     "bold": false
+    },
+    {
+     "text": "语义部位↔参数空间锚定，重定义 SMAL 家族角色",
+     "bold": true
+    },
+    {
+     "text": "（对应 G4）：参数模型（SMAL+/D-SMAL）不再承担形状表达全责，而以结构正则、可动画性、跨身份一致性三项锚定职责嵌入生成范式——单图输入直接产出可动画、可部件级编辑的结构化资产。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "4. ",
+     "bold": false
+    },
+    {
+     "text": "首个单图 3D 语义评测基准 PartSense-Bench",
+     "bold": true
+    },
+    {
+     "text": "（对应 G5）：现有基准（GSO/OmniObject3D/HY3D-Bench）只测几何与渲染，本方案建立部件级 3D IoU、部件边界 F-score、amodal 补全正确率、语义编辑成功率与不确定性校准的完整指标体系，基准本身即是领域贡献。",
+     "bold": false
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "text": "四项创新互相独立又共享同一语义前端，可按 P1→P3 逐级兑现；每项均有明确的期刊/会议文献空白证据支撑（见 §三表格\"现状证据\"列）。"
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "参考文献"
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "英文 SCI 期刊文献（2021–2026，二区以上，[1]–[45]，均经 Crossref 核实）",
+     "bold": true
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "text": "[1] Chen Y, Tu Z, Kang D, et al. Joint Hand-Object 3D Reconstruction From a Single Image With Cross-Branch Feature Fusion[J]. IEEE Transactions on Image Processing, 2021, 30: 4008-4021."
+  },
+  {
+   "type": "paragraph",
+   "text": "[2] Peng B, Wang W, Dong J, et al. Learning pose-invariant 3D object reconstruction from single-view images[J]. Neurocomputing, 2021, 423: 407-418."
+  },
+  {
+   "type": "paragraph",
+   "text": "[3] Zhang X, Ma R, Zou C, et al. View-Aware Geometry-Structure Joint Learning for Single-View 3D Shape Reconstruction[J]. IEEE TPAMI, 2022, 44(10): 6546-6561."
+  },
+  {
+   "type": "paragraph",
+   "text": "[4] Zeng X, Wu Z, Peng X, et al. Joint 3D facial shape reconstruction and texture completion from a single image[J]. Computational Visual Media, 2022, 8(2): 239-256."
+  },
+  {
+   "type": "paragraph",
+   "text": "[5] Lai L, Chen J, Wu Q, et al. Zero-Shot Single-View Point Cloud Reconstruction via Cross-Category Knowledge Transferring[J]. IEEE Transactions on Multimedia, 2024, 26: 1448-1459."
+  },
+  {
+   "type": "paragraph",
+   "text": "[6] Zhang Z, Chan R K Y, Wong K K Y, et al. GlocalFuse-Depth: Fusing transformers and CNNs for all-day self-supervised monocular depth estimation[J]. Neurocomputing, 2024, 569: 127122."
+  },
+  {
+   "type": "paragraph",
+   "text": "[7] Ma S, Wang J, Huang Y, et al. Underwater 3-D Point Cloud Reconstruction of a Single Sonar Image Based on Pseudo Front View[J]. IEEE TIM, 2025, 74: 1-13."
+  },
+  {
+   "type": "paragraph",
+   "text": "[8] Zeng B, Wen S, Zhong Q, et al. Mitigating single-view constraints for robust 3D reconstruction[J]. Pattern Recognition, 2026, 180: 114492."
+  },
+  {
+   "type": "paragraph",
+   "text": "[9] Zhang L, Li M, Yang M, et al. Relative depth knowledge distillation for generalizable monocular depth estimation[J]. Neurocomputing, 2026, 671: 132632."
+  },
+  {
+   "type": "paragraph",
+   "text": "[10] Zheng X-Y, Pan H, Wang P-S, et al. Locally Attentional SDF Diffusion for Controllable 3D Shape Generation[J]. ACM Transactions on Graphics, 2023, 42(4): 1-13."
+  },
+  {
+   "type": "paragraph",
+   "text": "[11] Cai W, Liu W, Li W, et al. Instruct Pix-to-3D: Instructional 3D object generation from a single image[J]. Neurocomputing, 2024, 600: 128156."
+  },
+  {
+   "type": "paragraph",
+   "text": "[12] Peng H-Y, Zhang J-P, Guo M-H, et al. CharacterGen: Efficient 3D Character Generation from Single Images with Multi-View Pose Canonicalization[J]. ACM Transactions on Graphics, 2024, 43(4): 1-13."
+  },
+  {
+   "type": "paragraph",
+   "text": "[13] Wang J, Wu S, Liu A, et al. Talent3D: Optimizing geometry and enhancing appearance for high-quality Text-to-3D shape generation[J]. Neurocomputing, 2025, 645: 130475."
+  },
+  {
+   "type": "paragraph",
+   "text": "[14] Cai X, Zeng P, Gao L, et al. SeMv-3D: Toward Concurrency of Semantic and Multi-View Consistency in General Text-to-3D Generation[J]. IEEE Transactions on Image Processing, 2026, 35: 2955-2968."
+  },
+  {
+   "type": "paragraph",
+   "text": "[15] Huang Y, Zou S, Liu X, et al. Part-Aware Shape Generation With Latent 3D Diffusion of Neural Voxel Fields[J]. IEEE TVCG, 2025, 31(10): 8057-8069."
+  },
+  {
+   "type": "paragraph",
+   "text": "[16] Wang J, Zheng Z, Xu W, et al. RIGI: Rectifying Image-to-3D Generation Inconsistency via Uncertainty-Aware Learning[J]. IEEE Transactions on Image Processing, 2026, 35: 6900-6914."
+  },
+  {
+   "type": "paragraph",
+   "text": "[17] Yang F, Qian W, Zuo W, et al. Bridging geometry-coherent text-to-3D generation with multiview diffusion priors and Gaussian Splatting[J]. Neural Networks, 2026, 197: 108511."
+  },
+  {
+   "type": "paragraph",
+   "text": "[18] Zhou Y, He Z, Li Q, et al. LayoutDreamer: Physics-guided layout for text-to-3D compositional scene generation[J]. Pattern Recognition, 2026, 178: 113427."
+  },
+  {
+   "type": "paragraph",
+   "text": "[19] Xiang L, Gao J, Xu C, et al. Object-Consistent Distillation for Text-to-3D Generation[J]. IEEE Transactions on Multimedia, 2026, 28: 13571-13581."
+  },
+  {
+   "type": "paragraph",
+   "text": "[20] Nguyen-Ha P, Huynh L, Rahtu E, et al. Cascaded and Generalizable Neural Radiance Fields for Fast View Synthesis[J]. IEEE TPAMI, 2024, 46(5): 2758-2769."
+  },
+  {
+   "type": "paragraph",
+   "text": "[21] Lee D, Kim D, Lee J, et al. Sparse-DeRF: Deblurred Neural Radiance Fields From Sparse View[J]. IEEE TPAMI, 2025, 47(8): 6842-6858."
+  },
+  {
+   "type": "paragraph",
+   "text": "[22] Li X, Li K, Zhang G, et al. SREGS: Sparse-view Gaussian radiance fields with geometric regularization and region exploration[J]. Neural Networks, 2025, 191: 107820."
+  },
+  {
+   "type": "paragraph",
+   "text": "[23] Lai S, Cui L, Yin J, et al. Fast radiance field reconstruction from sparse inputs[J]. Pattern Recognition, 2025, 157: 110863."
+  },
+  {
+   "type": "paragraph",
+   "text": "[24] Chen Y, Xu H, Wu Q, et al. Explicit Correspondence Matching for Generalizable Neural Radiance Fields[J]. IEEE TPAMI, 2025, 47(12): 11708-11719."
+  },
+  {
+   "type": "paragraph",
+   "text": "[25] Xie Y, Qin H, Feng B, et al. PViGS: Sparse-view 3D Gaussian splatting with pixelwise visibility-aware regularization[J]. Neurocomputing, 2026, 698: 134249."
+  },
+  {
+   "type": "paragraph",
+   "text": "[26] Zhang Y, Wei J, Wang Y, et al. USGS: Enhancing sparse view synthesis with unseen viewpoint regularization in 3D Gaussian splatting[J]. Pattern Recognition, 2026, 170: 112087."
+  },
+  {
+   "type": "paragraph",
+   "text": "[27] Zhang Z, Wang P, Zhang Z, et al. DGC-GS: Enhancing geometric consistency in sparse-view 3D Gaussian splatting[J]. Neurocomputing, 2026, 702: 134623."
+  },
+  {
+   "type": "paragraph",
+   "text": "[28] Niu Y, Li X, Wang Y, et al. Stereo-Gaussian: Enhanced Sparse View Gaussian Splatting With One Stereopair for Light-Field 3D Display[J]. IEEE TCSVT, 2026, 36(4): 4927-4940."
+  },
+  {
+   "type": "paragraph",
+   "text": "[29] Duan Y, Liu F, Chi J, et al. Learning Generalizable Semantic Radiance Fields with Cross-Reprojection Attention[J]. IJCV, 2026, 134(9): 421."
+  },
+  {
+   "type": "paragraph",
+   "text": "[30] Xu X, Yan J, Tang S, et al. Optimizing Few-Shot Novel View Synthesis with Human-Perceptual Preferences[J]. IEEE TVCG, 2026: 1-15."
+  },
+  {
+   "type": "paragraph",
+   "text": "[31] Gao C, Yang Y, Li W, et al. 3D interacting hand pose and shape estimation from a single RGB image[J]. Neurocomputing, 2022, 474: 25-36."
+  },
+  {
+   "type": "paragraph",
+   "text": "[32] Liu Y, Qiu C, Zhang Z, et al. Deep learning for 3D human pose estimation and mesh recovery: A survey[J]. Neurocomputing, 2024, 596: 128049."
+  },
+  {
+   "type": "paragraph",
+   "text": "[33] Tian F, Kim S, et al. LEAPSE: Learning Environment Affordances for 3D Human Pose and Shape Estimation[J]. IEEE Transactions on Image Processing, 2024, 33: 3285-3300."
+  },
+  {
+   "type": "paragraph",
+   "text": "[34] Zhang Z, Wu M, Qi H, et al. SMPL-IKS: A Mixed Analytical-Neural Inverse Kinematics Solver for 3D Human Mesh Recovery[J]. IJCV, 2025, 133(11): 8190-8214."
+  },
+  {
+   "type": "paragraph",
+   "text": "[35] Fan B, Zheng W, Feng J, et al. LiDAR-HMR: 3D Human Mesh Recovery From LiDAR[J]. IEEE Transactions on Multimedia, 2025, 27: 6962-6975."
+  },
+  {
+   "type": "paragraph",
+   "text": "[36] Liu Z, Wang Y, et al. Uncertainty-guided Diffusion Model for 3D Human Pose Estimation[J]. Neurocomputing, 2025, 641: 130306."
+  },
+  {
+   "type": "paragraph",
+   "text": "[37] Li Q, Kong D, Li J, et al. Text-KeyPoint Human Representation Based Multi-Level Semantic Guided Model for Human Mesh Recovery[J]. IEEE Transactions on Multimedia, 2026, 28: 5073-5083."
+  },
+  {
+   "type": "paragraph",
+   "text": "[38] Ding R, Yang J, Xue C, et al. Lowis3D: Language-Driven Open-World Instance-Level 3D Scene Understanding[J]. IEEE TPAMI, 2024, 46(12): 8517-8533."
+  },
+  {
+   "type": "paragraph",
+   "text": "[39] Li H, Su J, Zhou D, et al. MarIns3D: An open-vocabulary 3D instance segmentation model with mask refinement[J]. Neurocomputing, 2025, 651: 131018."
+  },
+  {
+   "type": "paragraph",
+   "text": "[40] Yi T, Wang S, Zhang Z, et al. OV-BIS: Open-Vocabulary Boundary Guide Zero-Shot 3D Instance Segmentation[J]. IEEE Transactions on Multimedia, 2025, 27: 7701-7713."
+  },
+  {
+   "type": "paragraph",
+   "text": "[41] Tai H, He Q, Qian Y, et al. Open-Vocabulary SAM3D: Towards Training-Free Open-Vocabulary 3D Scene Understanding[J]. IEEE TCSVT, 2026, 36(8): 10943-10956."
+  },
+  {
+   "type": "paragraph",
+   "text": "[42] Shen L, Wei X, Pan G, et al. Cost-Efficient Open Vocabulary 3D Scene Understanding Based on Semantic Probability[J]. IEEE Transactions on Image Processing, 2026, 35: 1832-1845."
+  },
+  {
+   "type": "paragraph",
+   "text": "[43] Guo J, Ma X, Fan Y, et al. Semantic Gaussians: Open-Vocabulary Scene Understanding With 3D Gaussian Splatting[J]. IEEE TCSVT, 2026, 36(7): 9265-9277."
+  },
+  {
+   "type": "paragraph",
+   "text": "[44] Hou H, Feng M, Zhu Q, et al. Hyperbolic Hierarchical 3D Scene Representations for Open-Vocabulary 3D Scene Graph Generation[J]. IEEE TPAMI, 2026, 48(11): 15365-15381."
+  },
+  {
+   "type": "paragraph",
+   "text": "[45] Wang M, Shi J-C, Guan S-H, et al. Language Embedded 3D Gaussians for Open-Vocabulary Scene Querying[J]. IEEE TPAMI, 2026, 48(4): 4928-4941."
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "中文核心期刊文献（2021–2026，[46]–[87]，经期刊官网/知网核实）",
+     "bold": true
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "text": "[46] 江俊君, 李震宇, 刘贤明. 基于深度学习的单目深度估计方法综述[J]. 计算机学报, 2022, 45(6): 1276-1307."
+  },
+  {
+   "type": "paragraph",
+   "text": "[47] 宋巍, 朱孟飞, 张明华, 等. 基于深度学习的单目深度估计技术综述[J]. 中国图象图形学报, 2022, 27(2): 292-328."
+  },
+  {
+   "type": "paragraph",
+   "text": "[48] 郭裕兰, 陈宝权, 等. 三维视觉前沿进展[J]. 中国图象图形学报, 2021, 26(6): 1389-1428."
+  },
+  {
+   "type": "paragraph",
+   "text": "[49] 杨航, 陈瑞, 安仕鹏, 等. 深度学习背景下的图像三维重建技术进展综述[J]. 中国图象图形学报, 2023, 28(8): 2396-2409."
+  },
+  {
+   "type": "paragraph",
+   "text": "[50] 刘草, 曹婷, 康文雄, 等. 深度学习领域单视图三维物体重建研究综述[J]. 中国图象图形学报, 2025, 30(4): 922-952."
+  },
+  {
+   "type": "paragraph",
+   "text": "[51] 连远锋, 赵泽欣. 融合卷积CR-FFD与偏置Transformer胶囊网络的单视图三维物体重建[J]. 计算机辅助设计与图形学学报, 2025, 37(4): 623-634."
+  },
+  {
+   "type": "paragraph",
+   "text": "[52] 邢燕, 马俊, 檀结庆. 保特征的单幅图像三维网格重建[J]. 计算机辅助设计与图形学学报, 2023, 35(3): 354-361."
+  },
+  {
+   "type": "paragraph",
+   "text": "[53] 何鑫睿, 李秀梅, 孙军梅, 等. 基于改进Pix2Vox的单图像三维重建网络[J]. 计算机辅助设计与图形学学报, 2022, 34(3): 364-372."
+  },
+  {
+   "type": "paragraph",
+   "text": "[54] 包永堂, 周鹏飞, 齐越. 面向单幅图像的逼真3D人脸重建方法[J]. 计算机辅助设计与图形学学报, 2022, 34(12): 1850-1858."
+  },
+  {
+   "type": "paragraph",
+   "text": "[55] 袁祯泷, 李泽昊, 陈科桦, 等. 多视角立体匹配三维重建研究综述[J]. 中国图象图形学报, 2026, 31(3): 657-685."
+  },
+  {
+   "type": "paragraph",
+   "text": "[56] 樊铭瑞, 申冰可, 牛文龙, 等. 基于深度学习的多视图立体视觉综述[J]. 软件学报, 2025, 36(4): 1692-1714."
+  },
+  {
+   "type": "paragraph",
+   "text": "[57] 赵宝全, 付一愉, 苏卓, 等. 多模态信息引导的三维数字人运动生成综述[J]. 中国图象图形学报, 2024, 29(9): 2541-2565."
+  },
+  {
+   "type": "paragraph",
+   "text": "[58] 胡伏原, 李晨露, 周涛, 等. 面向深度学习的三维点云补全算法综述[J]. 中国图象图形学报, 2025, 30(2): 309-333."
+  },
+  {
+   "type": "paragraph",
+   "text": "[59] 陈涛, 杨启亮, 陈寅. 神经辐射场技术及应用综述[J]. 计算机辅助设计与图形学学报, 2025, 37(1): 51-74."
+  },
+  {
+   "type": "paragraph",
+   "text": "[60] 卢丽华, 张晓辉, 魏辉, 等. 以神经辐射场和三维高斯泼溅为基础的文本指导三维编辑综述[J]. 中国图象图形学报, 2025, 30(5): 1238-1256."
+  },
+  {
+   "type": "paragraph",
+   "text": "[61] 李吉洋, 程乐超, 何靖璇, 王章野. 神经辐射场的研究现状与展望[J]. 计算机辅助设计与图形学学报, 2024, 36(7): 995-1013."
+  },
+  {
+   "type": "paragraph",
+   "text": "[62] 周鑫, 王洋, 孙显, 等. 面向卫星遥感图像场景重建的神经辐射场方法综述[J]. 电子与信息学报, 2024, 46(5): 1582-1590."
+  },
+  {
+   "type": "paragraph",
+   "text": "[63] 李娇娇, 孙红岩, 董雨, 等. 基于深度学习的3维点云处理综述[J]. 计算机研究与发展, 2022, 59(5): 1160-1179."
+  },
+  {
+   "type": "paragraph",
+   "text": "[64] 韩冰, 张鑫云, 任爽. 基于三维点云的卷积运算综述[J]. 计算机研究与发展, 2023, 60(4): 873-902."
+  },
+  {
+   "type": "paragraph",
+   "text": "[65] 连振晗, 王章野, 牛炯, 程乐超. 基于三维高斯泼溅的动态场景重建研究综述[J]. 计算机辅助设计与图形学学报, 2026, 38(1): 61-77."
+  },
+  {
+   "type": "paragraph",
+   "text": "[66] 李丽芬, 张思佳, 张荣华. 三维高斯溅射语义扩展研究综述[J]. 中国图象图形学报, 2026, 31(11): 3819-3836."
+  },
+  {
+   "type": "paragraph",
+   "text": "[67] 王俊超, 张金山, 杨璐嘉, 尹建伟. 基于神经辐射场与高斯溅射的3D虚拟人重建与驱动方法综述[J]. 计算机辅助设计与图形学学报, 2026, 38(1): 30-60."
+  },
+  {
+   "type": "paragraph",
+   "text": "[68] 晏轶超, 程宇豪, 陈琢, 等. 基于神经网络的生成式三维数字人研究综述: 表示、渲染与学习[J]. 中国科学: 信息科学, 2023, 53(10): 1858-1891."
+  },
+  {
+   "type": "paragraph",
+   "text": "[69] 张康, 安泊舟, 李捷, 等. 基于RGB-D图像的语义场景补全研究综述[J]. 软件学报, 2023, 34(1): 444-462."
+  },
+  {
+   "type": "paragraph",
+   "text": "[70] 冯明涛, 沈军豪, 武子杰, 等. 多模态大模型驱动的三维视觉理解技术前沿进展[J]. 中国图象图形学报, 2025, 30(6): 1744-1791."
+  },
+  {
+   "type": "paragraph",
+   "text": "[71] 谭臻, 牛中颜, 张津浦, 等. SLAM新机遇—高斯溅射技术[J]. 中国图象图形学报, 2025, 30(6)."
+  },
+  {
+   "type": "paragraph",
+   "text": "[72] 王博, 李少波, 潘家兴, 任皓. 基于语义嵌入三维高斯溅射的双路径重建算法[J]. 计算机应用研究, 2026, 43(4)."
+  },
+  {
+   "type": "paragraph",
+   "text": "[73] 蔺小虎, 闫涛, 杨必胜, 等. 面向复杂地下空间的开放词汇语义增强3DGS-SLAM方法[J]. 测绘学报, 2026, 55(9)."
+  },
+  {
+   "type": "paragraph",
+   "text": "[74] 时愈, 曾子其, 刘照, 黄正华. 基于混合三平面高斯溅射的高效单视图车辆重建[J]. 华中科技大学学报(自然科学版), 2026, 54(11)."
+  },
+  {
+   "type": "paragraph",
+   "text": "[75] 王紫威, 王录涛, 李桉同, 沈艳. 单目深度模糊感知估计的少视图三维高斯重建[J]. 图学学报, 2026, 47(4)."
+  },
+  {
+   "type": "paragraph",
+   "text": "[76] 吴一全, 谢浩博. 基于深度学习的单目深度估计方法综述[J]. 光学学报(网络版), 2025, 45(13)."
+  },
+  {
+   "type": "paragraph",
+   "text": "[77] 刘烨斌, 穆尧, 叶琦, 等. 2025年度三维视觉前沿趋势与十大进展[J]. 中国图象图形学报, 2026, 31(7)."
+  },
+  {
+   "type": "paragraph",
+   "text": "[78] 刘烨斌, 苏昊, 高林, 等. 2024年度三维视觉前沿趋势与十大进展[J]. 中国图象图形学报, 2025, 30(6)."
+  },
+  {
+   "type": "paragraph",
+   "text": "[78b] 仇志江, 张林, 姚垚, 等. 三维点云场景语义分割研究进展[J]. 中国图象图形学报, 2025, 30(7)."
+  },
+  {
+   "type": "paragraph",
+   "text": "[79] 程德强, 张培媛, 崔文, 等. 基于光流解耦与边缘补偿的室内动态场景自监督单目深度估计方法[J]. 计算机学报, 2026."
+  },
+  {
+   "type": "paragraph",
+   "text": "[80] 周雪杨, 沈旭昆, 胡勇. 基于神经场逆渲染的三维重建研究综述[J]. 图学学报, 2026, 47(3)."
+  },
+  {
+   "type": "paragraph",
+   "text": "[81] 寇旗旗, 陈飞宇, 张华强. 基于图像边缘相似性的室内自监督单目深度估计[J]. 智能系统学报, 2026."
+  },
+  {
+   "type": "paragraph",
+   "text": "[82] 陈智能, 袁召全, 杨小汕, 等. 跨模态3D生成：原理、方法与前沿进展[J]. 中国图象图形学报, 2026, 31(6)."
+  },
+  {
+   "type": "paragraph",
+   "text": "[83] 杨文诚, 刘骊, 付晓东, 等. 分数蒸馏采样和时间步长优化的文本到三维高斯人体生成[J]. 小型微型计算机系统, 2026, 47(6)."
+  },
+  {
+   "type": "paragraph",
+   "text": "[84] 雷印杰, 徐凯, 郭裕兰, 等. \"三维视觉—语言\"推理技术的前沿研究与最新趋势[J]. 中国图象图形学报, 2024, 29(6): 1747-1764."
+  },
+  {
+   "type": "paragraph",
+   "text": "[85] 王晨, 杜晨曦, 刘瑞军, 齐越. 基于RGB-D图像的语义分割方法综述[J]. 计算机辅助设计与图形学学报, 2025, 37(1): 100-119."
+  },
+  {
+   "type": "paragraph",
+   "text": "[86] 陈寅, 姜巍, 于涛, 等. 双调和的三维人体参数化模型[J]. 计算机辅助设计与图形学学报, 2022, 34(7)."
+  },
+  {
+   "type": "paragraph",
+   "text": "[87] 毛爱华, 禚冠军, 禤骏. 采用多级拓扑图卷积网络的可变形三维着装人体重建[J]. 计算机辅助设计与图形学学报, 2022, 34(12): 1899-1910."
+  },
+  {
+   "type": "paragraph",
+   "text": "> 说明：核实途径：英文条目 Crossref works/&lt;DOI&gt; 逐条比对；中文条目期刊官网文章页（cjig.cn/jcad.cn/jos.org.cn/crad.ict.ac.cn/cjc.ict.ac.cn/jeit.ac.cn/scis.scichina.com）与知网检索接口（search.cnki.com.cn）。"
+  },
+  {
+   "type": "paragraph",
+   "text": "> 完整清单（含 DOI、分区、核实 URL、方法概要）见 refs-en-sci.md 与 refs-cn-core.md。"
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+loaded 53 samples in 28.1s
+PCA k=10 energy=0.841
+envelope-representation CD: mean=0.0183 max=0.0221
+feature dims: {'fs1': 134, 'fs2': 334, 'fs3': 350}
+running LOPO ...
+  fold 10/53
+  fold 20/53
+  fold 30/53
+  fold 40/53
+  fold 50/53
+LOPO done in 640s
+
+{| method | CD↓ | F@0.05↑ | morph_max↓ | σ相关 |}
+|---|---|---|---|---|
+| B0_mean | 0.0222 | 0.995 | 0.1918 |  |
+| B1_knn@fs1_contour | 0.0227 | 0.993 | 0.2094 |  |
+| B1_knn@fs2_geometry | 0.0230 | 0.993 | 0.2114 |  |
+| B1_knn@fs3_color | 0.0230 | 0.992 | 0.2143 |  |
+| B2_ridge@fs1_contour | 0.0248 | 0.987 | 0.2170 |  |
+| B2_ridge@fs2_geometry | 0.0292 | 0.973 | 0.2186 |  |
+| B2_ridge@fs3_color | 0.0293 | 0.970 | 0.2226 |  |
+| B3_mlp@fs1_contour | 0.0292 | 0.970 | 0.2448 | 0.0397 |
+| B3_mlp@fs2_geometry | 0.0275 | 0.976 | 0.2139 | -0.0787 |
+| B3_mlp@fs3_color | 0.0261 | 0.982 | 0.2025 | 0.2173 |
+
+saved -> E:\project\smal\results\real\train_real_report.json
+loaded 53 samples in 28.1s
+PCA k=10 energy=0.841
+envelope-representation CD: mean=0.0183 max=0.0221
+feature dims: {'fs1': 134, 'fs2': 334, 'fs3': 350}

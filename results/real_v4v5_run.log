@@ -1,0 +1,26 @@
+loaded 53 samples in 43.9s
+running v4 LOPO ...
+  fold 10/53
+  fold 20/53
+  fold 30/53
+  fold 40/53
+  fold 50/53
+v4 LOPO done in 190s
+running v5 LOPO (color/小特征) ...
+  v5 scal_only: CD=0.02208
+  v5 color_scal: CD=0.02196
+v5 LOPO done in 87s
+
+{| method | CD↓ | F@0.05↑ | morph_max↓ | ry_RMSE↓ | rz_RMSE↓ |}
+|---|---|---|---|---|---|
+| V4_analytic | 0.0341 | 0.937 | 0.4173 | 0.0341 | 0.0080 |
+| V4_geom+ridge | 0.0234 | 0.992 | 0.2109 | 0.0159 | 0.0060 |
+| V4_geom_color+ridge | 0.0234 | 0.992 | 0.2102 | 0.0158 | 0.0060 |
+| V4_geom+mlp | 0.0505 | 0.876 | 0.2823 | 0.0485 | 0.0189 |
+| V5_scal_only+ridge | 0.0221 | 0.995 | 0.1932 | 0.0130 | 0.0050 |
+| V5_color_scal+ridge | 0.0220 | 0.995 | 0.1866 | 0.0126 | 0.0049 |
+  V4_geom_color+ridge vs V4_analytic: p=0.0 better=True
+  V4_geom_color+ridge vs V4_geom+ridge: p=0.568 better=False
+  V4_geom_color+ridge vs V4_geom+mlp: p=0.0 better=True
+
+saved -> E:\project\smal\results\real_v4\train_real_v4_report.json
