@@ -36,6 +36,7 @@ fish53-reconstruction/
 │       ├── train_real_v4.py    # v4–v7：几何先验两段式 → 颜色/PLS 主方法
 │       ├── train_real_v8.py    # v8.2：合成数据增强（两段式）
 │       ├── train_real_v83.py   # v8.3：合成+真实混合（负结果）
+│       ├── hcmp_run.py         # 横向对比统计：32 方法统一口径 → results/hcmp/
 │       └── evaluate.py         # CD / F-score / 形态学体尺指标
 ├── scripts/                # 诊断与论文生成脚本
 │   ├── paper_probe.py         # 信号信息量探针（→ results/paper_probe.json）
@@ -48,6 +49,8 @@ fish53-reconstruction/
 │   ├── paper_probe.json    # 信号诊断量（相关系数/方差比/能量谱/β 律）
 │   └── *.log               # 各轮运行日志
 ├── docs/                   # 研究文档 + 论文全文（md/docx）
+│   ├── 研究现状.md          # 研究现状（94 篇精读汇总：参数化模型/合成数据/鱼类形态学/中文期刊 + 三大空白）
+│   ├── 实验设计与过程.md     # 全方法横向对比试验（32 方法 × LOPO 53 折统一口径：设计思路/统计协议/结果/核对）
 │   └── paper_figs/         # 论文 8 图 PNG + 图表数据（fig_data.json）
 ├── paper/                  # 早期论文版本存档
 └── dataset/                # FISH-53 数据集（从 Release 下载后解压到此处）
