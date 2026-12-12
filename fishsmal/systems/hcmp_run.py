@@ -7,7 +7,8 @@
   - results/real_v4/train_real_v4_report.json     v4/v5/v6/v7 逐样本 CD 与包络分量
   - results/real_v8/train_real_v8_report.json     v8.0 两段式合成路线
   - results/real_v83/train_real_v83_report.json   v8.3 混合增强系列
-  - results/real_v4/final_stats.json              清洁子集（n=36）与 v3 族对比检验
+  - results/real_v9/train_real_v9_report.json     v9 轮廓校准/全特征系列
+  - results/real_v4/final_stats.json              清洁子集与 v3 族对比检验
 
 统计口径：
   CD / F@0.05 / ry_RMSE / rz_RMSE = 53 折 LOPO 逐样本均值；
@@ -37,6 +38,8 @@ SOURCES = {
     "v4": "results/real_v4/train_real_v4_report.json",
     "v8": "results/real_v8/train_real_v8_report.json",
     "v83": "results/real_v83/train_real_v83_report.json",
+    "v9": "results/real_v9/train_real_v9_report.json",
+    "v10": "results/real_v10/train_real_v10_report.json",
     "final": "results/real_v4/final_stats.json",
 }
 
@@ -108,6 +111,19 @@ def build_method_pool(data):
                               **({"morph": mm[m]["morph"]} if "morph" in mm[m] else {})}
             else:
                 pool[name] = {"CD": c}
+
+    if "v9" in data:                                   # v9 轮廓校准/全特征系列
+        s = data["v9"]["summary"]
+        for m, mm in s.get("_per_sample_metrics", {}).items():
+            cd = s["_per_sample_CD"][m]
+            pool[m2name(m)] = {"CD": cd, "ry": mm["ry"], "rz": mm["rz"],
+                               **({"morph": mm["morph"]} if "morph" in mm else {})}
+    if "v10" in data:                                  # v10 置信收缩系列
+        s = data["v10"]["summary"]
+        for m, mm in s.get("_per_sample_metrics", {}).items():
+            cd = s["_per_sample_CD"][m]
+            pool[m2name(m)] = {"CD": cd, "ry": mm["ry"], "rz": mm["rz"],
+                               **({"morph": mm["morph"]} if "morph" in mm else {})}
     return pool
 
 
@@ -136,6 +152,16 @@ def m2name(m):
         "V83_mix_ridge": "V8.3 混合增强+ridge",
         "V83_mix_pls_synreal": "V8.3 纯合成+PLS",
         "V83_weighted_pls": "V8.3 加权混合+PLS",
+        "V9a_calib": "V9a 轮廓逐站位校准",
+        "V9a_calib_beta": "V9a 校准+椭圆律rz",
+        "V9b_calib+pls": "V9b 校准+PLS残差",
+        "V9c_full_pls": "V9c 全特征PLS",
+        "V9c_full_pls_sym": "V9c 全特征PLS(对称)",
+        "V9f_knn": "V9f 轮廓+幅度kNN",
+        "V7_ref": "V7 复跑(v10报告)",
+        "V10a_shrink": "V10 主方法（PLS+置信收缩）",
+        "V10b_ens": "V10b V7×校准集成",
+        "V10c_stcolor": "V10c 逐站位颜色PLS",
     }
     return mapping.get(m, m)
 
@@ -185,7 +211,7 @@ def main():
     data = load_all()
     pool = build_method_pool(data)
 
-    MAIN = "V7 主方法（颜色+shading+PLS）"
+    MAIN = "V10 主方法（PLS+置信收缩）"
     main_m = pool[MAIN]
     n = len(main_m["CD"])
 

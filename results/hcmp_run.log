@@ -1,40 +1,43 @@
-methods compared: 32  (n=53)
+methods compared: 38  (n=53)
 report -> E:\project\smal\results\hcmp\horizontal_compare.json
 
 [主方法 vs B0 三指标族]
-  ry: 0.01211 vs 0.01304  (+7.2%)  p=0.2071  Holm p=0.6214
-  rz: 0.00479 vs 0.0051  (+6.0%)  p=0.248  Holm p=0.6214
-  CD: 0.02189 vs 0.02217  (+1.3%)  p=0.3595  Holm p=0.6214
+  ry: 0.00868 vs 0.00908  (+4.4%)  p=0.0835  Holm p=0.167
+  rz: 0.00391 vs 0.00406  (+3.6%)  p=0.0211  Holm p=0.06331
+  CD: 0.02103 vs 0.02103  (-0.0%)  p=0.9049  Holm p=0.9049
 
 [CD 最优前 8]
-  0.02175  V6 逐分量+颜色+shading
-  0.02182  V5 对称化shading+PLS
-  0.02182  V7 复跑(v8报告内)
-  0.02189  V7 主方法（颜色+shading+PLS）  <-- 主方法
-  0.02192  V5 颜色+几何+shading+ridge
-  0.02194  V5 对称化shading+ridge
-  0.02209  V5 颜色+几何+ridge
-  0.02214  V5 颜色+几何+PLS
+  0.02099  V5 对称化shading+ridge
+  0.02101  V5 对称化shading+PLS
+  0.02101  V7 复跑(v8报告内)
+  0.02103  B0 均值形状
+  0.02103  B0 均值形状(v8口径)
+  0.02103  V5 颜色+几何+shading+ridge
+  0.02103  V7 主方法（颜色+shading+PLS）  <-- 主方法
+  0.02104  V9a 轮廓逐站位校准
 
 [主方法 vs 其余（配对 Wilcoxon，CD 口径显著者）]
-  vs V5 颜色+几何+PLS: p=2.75e-02 (main CD < 对方中位差 -0.00009)
-  vs V4 解析+几何+颜色残差: p=3.83e-02 (main CD < 对方中位差 -0.00039)
-  vs V4 解析+几何残差: p=2.85e-02 (main CD < 对方中位差 -0.00052)
-  vs B1 kNN FS3: p=3.40e-02 (main CD < 对方中位差 -0.00037)
-  vs B1 kNN FS2: p=2.81e-03 (main CD < 对方中位差 -0.00055)
-  vs V8.3 加权混合+PLS: p=7.60e-06 (main CD < 对方中位差 -0.00077)
-  vs B1 kNN FS1: p=3.11e-03 (main CD < 对方中位差 -0.00075)
-  vs V8.3 混合增强+PLS: p=2.76e-06 (main CD < 对方中位差 -0.00099)
-  vs V8.3 混合增强+ridge: p=2.02e-05 (main CD < 对方中位差 -0.00098)
-  vs V8.0 两段式合成: p=5.42e-07 (main CD < 对方中位差 -0.00183)
-  vs V8.3 纯合成+PLS: p=2.20e-07 (main CD < 对方中位差 -0.00175)
-  vs V4 解析（椭圆律）: p=4.41e-07 (main CD < 对方中位差 -0.00253)
-  vs B2 岭回归 FS1: p=5.94e-07 (main CD < 对方中位差 -0.00163)
-  vs B3 MLP FS3: p=8.30e-08 (main CD < 对方中位差 -0.00233)
-  vs B3 MLP FS1: p=7.18e-06 (main CD < 对方中位差 -0.00248)
-  vs B3 MLP FS2: p=1.42e-07 (main CD < 对方中位差 -0.00344)
-  vs B2 岭回归 FS3: p=1.61e-09 (main CD < 对方中位差 -0.00494)
-  vs B2 岭回归 FS2: p=1.44e-09 (main CD < 对方中位差 -0.00594)
-  vs V8.0 纯域校正G: p=2.53e-10 (main CD < 对方中位差 -0.01256)
-  vs V8.0 纯合成前馈F: p=2.39e-10 (main CD < 对方中位差 -0.02137)
-  vs V4 解析+MLP: p=2.68e-10 (main CD < 对方中位差 -0.02138)
+  vs V9b 校准+PLS残差: p=1.39e-02 (main CD < 对方中位差 -0.00006)
+  vs V5 颜色+几何+PLS: p=4.59e-02 (main CD < 对方中位差 -0.00009)
+  vs V9c 全特征PLS: p=1.33e-02 (main CD < 对方中位差 -0.00012)
+  vs B1 kNN FS3: p=3.18e-02 (main CD < 对方中位差 -0.00027)
+  vs V4 解析+几何+颜色残差: p=4.15e-05 (main CD < 对方中位差 -0.00061)
+  vs B1 kNN FS2: p=6.66e-03 (main CD < 对方中位差 -0.00041)
+  vs B1 kNN FS1: p=2.45e-02 (main CD < 对方中位差 -0.00034)
+  vs V4 解析+几何残差: p=3.11e-05 (main CD < 对方中位差 -0.00073)
+  vs V8.3 加权混合+PLS: p=1.32e-07 (main CD < 对方中位差 -0.00069)
+  vs V9f 轮廓+幅度kNN: p=3.66e-04 (main CD < 对方中位差 -0.00085)
+  vs V8.3 混合增强+PLS: p=4.12e-07 (main CD < 对方中位差 -0.00074)
+  vs V8.3 混合增强+ridge: p=4.51e-07 (main CD < 对方中位差 -0.00104)
+  vs V8.0 两段式合成: p=4.24e-06 (main CD < 对方中位差 -0.00147)
+  vs V8.3 纯合成+PLS: p=1.60e-06 (main CD < 对方中位差 -0.00155)
+  vs B2 岭回归 FS1: p=2.99e-05 (main CD < 对方中位差 -0.00118)
+  vs V4 解析（椭圆律）: p=8.93e-08 (main CD < 对方中位差 -0.00258)
+  vs B3 MLP FS2: p=1.47e-06 (main CD < 对方中位差 -0.00150)
+  vs B3 MLP FS3: p=6.22e-07 (main CD < 对方中位差 -0.00206)
+  vs B2 岭回归 FS3: p=1.23e-07 (main CD < 对方中位差 -0.00371)
+  vs B3 MLP FS1: p=2.23e-07 (main CD < 对方中位差 -0.00297)
+  vs B2 岭回归 FS2: p=3.83e-09 (main CD < 对方中位差 -0.00409)
+  vs V8.0 纯域校正G: p=2.83e-10 (main CD < 对方中位差 -0.01232)
+  vs V4 解析+MLP: p=1.29e-09 (main CD < 对方中位差 -0.01449)
+  vs V8.0 纯合成前馈F: p=2.39e-10 (main CD < 对方中位差 -0.02198)

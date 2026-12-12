@@ -9,11 +9,12 @@
 
 输出：results/real_v4/final_stats.json
 
-清洁子集的两个排除清单（口径）：
-  - drop_orient（头尾定向翻转）：照片 mask 轮廓与三维扫描各自按「前段
-    0.2–0.4 vs 后段 0.6–0.8 截面/半高较大者为头」的同款几何规则定向，
-    两条规则对同一样本给出相反决策 → 特征相对真值镜像，判为翻转。
-    v1.1 起由本脚本从当前 mask/网格确定性地重算（v1.0 为人工+诊断清单）。
+清洁子集的排除清单（口径，v1.1.1）：
+  - v1.1.1 起 load_dataset 内置网格定向修复（orient_flip_flags：包络
+    ry 曲线与留一种群均值反转相关更高 → 翻转；align_fish 截面规则在
+    9/53 扫描网格上误判头尾，照片轮廓经 9/9 目视确认无误）。本脚本
+    另审计修复后仍残留的网格-轮廓不一致（drop_orient，应为空）并在
+    报告留档 orient_fixed 清单。
   - drop_shadow（阴影残留嫌疑）：mask 轮廓高宽比 aspect=2·ry_max/BL
     审计。数据集 README 口径：正常 0.2–0.35、含阴影传统版可达 0.7+；
     此处取 0.45 为嫌疑阈值，命中者需对照 previews/ 目检裁决。
@@ -35,6 +36,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = Path(__file__).resolve().parents[2]
 MAIN = 'V5_color_scal_shade+pls'
+MAIN_REPORT = 'results/real_v4/train_real_v4_report.json'   # 主方法逐样本来源
 ASPECT_SUSPECT = 0.45
 
 
@@ -94,27 +96,40 @@ def mask_head_decision(mask: np.ndarray) -> tuple[int, float]:
     return (1 if seg_f >= seg_b else -1), float(2 * ry.max())
 
 
-def compute_drop_lists(dataset_dir: Path) -> tuple[list[str], list[str], dict]:
-    """重算定向翻转清单 + 阴影嫌疑审计。"""
+def compute_drop_lists(dataset_dir: Path) -> tuple[list[str], list[str], dict, list[str]]:
+    """重算定向不一致清单 + 阴影嫌疑审计（v1.1.1 口径）。
+
+    v1.1.1 起 load_dataset 内置网格定向修复（orient_flip_flags 种群一致
+    性规则，翻转 align_fish 误判头尾的网格）。此处审计修复后仍存在的
+    网格-照片轮廓不一致（env ry 与 mask ry 曲线的反转相关更高），
+    并返回 orient_fixed 修复清单供报告留档。"""
     import cv2
-    from train_real import load_obj_verts
+    from train_real import load_dataset
 
     manifest = json.loads((dataset_dir / 'manifest.json').read_text(encoding='utf-8'))
-    drop_orient, aspects = [], {}
-    for rec in manifest['samples']:
-        sid = rec['sample_id']
-        verts = load_obj_verts(dataset_dir / rec['mesh']['obj'])
-        mask = cv2.imread(str(dataset_dir / rec['mask']), cv2.IMREAD_GRAYSCALE)
+    mask_of = {r['sample_id']: dataset_dir / r['mask'] for r in manifest['samples']}
+    drop_orient, aspects, orient_fixed = [], {}, []
+    for s in load_dataset(dataset_dir):
+        sid = s['sid']
+        mask = cv2.imread(str(mask_of[sid]), cv2.IMREAD_GRAYSCALE)
         if mask is None:
-            data = np.fromfile(str(dataset_dir / rec['mask']), dtype=np.uint8)
+            data = np.fromfile(str(mask_of[sid]), dtype=np.uint8)
             mask = cv2.imdecode(data, cv2.IMREAD_GRAYSCALE)
-        d_mesh = mesh_head_decision(verts)
-        d_mask, aspect = mask_head_decision(mask)
+        _, aspect = mask_head_decision(mask)
         aspects[sid] = aspect
-        if d_mesh != d_mask:
+        ry_e = np.asarray(s['env'][0])
+        ry_c = np.asarray(s['curves'][0])
+        a = ry_e - ry_e.mean()
+        b = ry_c - ry_c.mean()
+        denom = np.linalg.norm(a) * np.linalg.norm(b) + 1e-12
+        fwd = float(a @ b) / denom
+        rev = float(a[::-1] @ b) / denom
+        if rev > fwd:
             drop_orient.append(sid)
+        if s.get('orient_fixed'):
+            orient_fixed.append(sid)
     drop_shadow = [s for s, a in aspects.items() if a >= ASPECT_SUSPECT]
-    return drop_orient, sorted(drop_shadow, key=lambda s: -aspects[s]), aspects
+    return drop_orient, sorted(drop_shadow, key=lambda s: -aspects[s]), aspects, orient_fixed
 
 
 # ---------------------------------------------------------------- 统计
@@ -134,11 +149,24 @@ def main():
                     help='（验证用）显式给定向翻转清单，跳过重算')
     ap.add_argument('--drop-shadow', default=None)
     ap.add_argument('-o', '--out', default=None)
+    ap.add_argument('--main', default=None,
+                    help='主方法名（默认 V5_color_scal_shade+pls）')
+    ap.add_argument('--main-report', default=None,
+                    help='主方法逐样本报告路径（相对 root，'
+                         '默认 results/real_v4/train_real_v4_report.json）')
+    ap.add_argument('--main-metrics-key', default=None,
+                    help='报告内逐样本分量指标键（v4 报告为 '
+                         '_per_sample_metrics_v5；v9 报告为 _per_sample_metrics）')
     args = ap.parse_args()
     root = Path(args.root)
-
-    v4 = json.loads((root / 'results/real_v4/train_real_v4_report.json')
-                    .read_text(encoding='utf-8'))
+    main = args.main or MAIN
+    main_report = args.main_report or MAIN_REPORT
+    metrics_key = args.main_metrics_key or (
+        '_per_sample_metrics' if 'v9' in main_report or 'v10' in main_report
+        else '_per_sample_metrics_v5')
+    cd_key = ('_per_sample_CD' if 'v9' in main_report or 'v10' in main_report
+              else '_per_sample_CD_v5')
+    v4 = json.loads((root / main_report).read_text(encoding='utf-8'))
     b0 = json.loads((root / 'results/real/b0_persample.json')
                     .read_text(encoding='utf-8'))
     v3 = json.loads((root / 'results/real/train_real_report.json')
@@ -149,9 +177,11 @@ def main():
         drop_orient = json.loads(args.drop_orient)
         drop_shadow = json.loads(args.drop_shadow or '[]')
         aspects = {}
+        orient_fixed = []
     else:
-        drop_orient, drop_shadow, aspects = compute_drop_lists(dataset_dir)
-        print(f'drop_orient({len(drop_orient)}): {drop_orient}')
+        drop_orient, drop_shadow, aspects, orient_fixed = compute_drop_lists(dataset_dir)
+        print(f'orient_fixed by load_dataset({len(orient_fixed)}): {orient_fixed}')
+        print(f'drop_orient residual({len(drop_orient)}): {drop_orient}')
         print(f'drop_shadow suspects({len(drop_shadow)}, aspect>={ASPECT_SUSPECT}): '
               f'{[(s, round(aspects[s], 3)) for s in drop_shadow]}')
 
@@ -161,8 +191,8 @@ def main():
     clean_idx = [i for i, s in enumerate(sids) if s not in drop]
     print(f'clean subset n={len(clean_idx)}')
 
-    ps = v4['summary']['_per_sample_metrics_v5'][MAIN]
-    cd = v4['summary']['_per_sample_CD_v5'][MAIN]
+    ps = v4['summary'][metrics_key][main]
+    cd = v4['summary'][cd_key][main]
     # b0 的 CD 口径：v3 报告 B0_mean 逐样本 CD（与 v4 同管线同顺序；
     # b0_persample.json 的 CD 为独立重算，存在 ~1e-6 浮点差，旧统计以 v3 报告为准）
     b0_cd = v3['summary']['_per_sample_CD']['B0_mean']
@@ -188,9 +218,11 @@ def main():
         vs_v3[name] = {'p': p, 'v4': m_ours, 'v3': m_v3}
 
     final = {
-        'main_method': MAIN,
+        'main_method': main,
+        'main_report': main_report,
         'n': len(sids),
         'clean_n': len(clean_idx),
+        'orient_fixed': orient_fixed if args.drop_orient is None else [],
         'drop_orient': drop_orient,
         'drop_shadow': drop_shadow,
         # v1.0 清单留档（阴影口径为传统二轮修复失败样本，不适用于检测版 mask）

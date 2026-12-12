@@ -236,14 +236,18 @@ def _pls_cv(Xtr, Ytr, xte, comps=(2, 3, 4, 6, 8)):
     from sklearn.cross_decomposition import PLSRegression
     idx = np.arange(len(Xtr))
     best, best_err = None, np.inf
+    # 成分数上限须按最小训练折行数计：fit 作用在折内子集上，
+    # 全量行数-1 在小样本（如 N=8，折内仅 6 行）会超过 sklearn 上限
+    fold_tr = [idx[idx % 5 != f] for f in range(5)]
+    min_tr = min((len(t) for t in fold_tr if len(t) >= 4), default=len(Xtr))
     for c in comps:
-        c = min(c, Xtr.shape[1], Xtr.shape[0] - 1)
+        c = min(c, Xtr.shape[1], max(1, min_tr - 1))
         if c < 1:
             continue
         errs = []
         for f in range(5):
             va = idx[idx % 5 == f]
-            tr = idx[idx % 5 != f]
+            tr = fold_tr[f]
             if len(va) == 0 or len(tr) < 4:
                 continue
             m = PLSRegression(n_components=c, scale=True)

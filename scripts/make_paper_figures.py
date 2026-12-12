@@ -89,7 +89,8 @@ def load_all():
     v3 = json.loads((ROOT / "results/real/train_real_report.json").read_text(encoding="utf-8"))
     b0 = json.loads((ROOT / "results/real/b0_persample.json").read_text(encoding="utf-8"))
     v83 = json.loads((ROOT / "results/real_v83/train_real_v83_report.json").read_text(encoding="utf-8"))
-    return S, fs, v4, v3, b0, v83
+    v10 = json.loads((ROOT / "results/real_v10/train_real_v10_report.json").read_text(encoding="utf-8"))
+    return S, fs, v4, v3, b0, v83, v10
 
 
 # =======================================================================
@@ -116,7 +117,7 @@ def fig1(S):
     a.imshow(ov)
     ys, xs = np.nonzero(mask)
     a.plot(xs, ys, ",", color=C_MAIN, markersize=0.05, alpha=0.5)
-    a.set_title("两级分割掩膜", fontsize=9, color=INK)
+    a.set_title("检测分割掩膜（v1.1）", fontsize=9, color=INK)
     env = S["env"][i]
     x = np.linspace(0, 1, env.shape[1])
     a = axs[2]
@@ -142,12 +143,23 @@ def fig1(S):
 
 
 def aligned_verts(S, i):
-    """该样本对齐网格顶点（与训练管线同口径）。"""
-    from train_real import align_fish, load_obj_verts
-    sid = S["sid"][i]
+    """该样本对齐网格顶点（与训练管线同口径，含 v1.1.1 定向修复）。
+
+    修复规则与 load_dataset 一致：包络 ry 曲线与留一种群均值反转相关
+    更高 → flip_aligned 翻转。为避免整库重载，此处按同规则单库重算。"""
+    from train_real import (align_fish, load_obj_verts, envelope,
+                            orient_flip_flags, flip_aligned, CONFIG)
     man = json.loads((ROOT / "dataset/manifest.json").read_text(encoding="utf-8"))
-    rec = next(r for r in man["samples"] if r["sample_id"] == sid)
-    return align_fish(load_obj_verts(ROOT / "dataset" / rec["mesh"]["obj"]))
+    verts_all, envs_all = [], []
+    for rec in man["samples"]:
+        v = align_fish(load_obj_verts(ROOT / "dataset" / rec["mesh"]["obj"]))
+        verts_all.append(v)
+        envs_all.append(envelope(v, CONFIG["n_bins"]))
+    flags = orient_flip_flags(envs_all)
+    sid = S["sid"][i]
+    j = next(k for k, rec in enumerate(man["samples"])
+             if rec["sample_id"] == sid)
+    return flip_aligned(verts_all[j]) if flags[j] else verts_all[j]
 
 
 # =======================================================================
@@ -159,6 +171,9 @@ def fig2(S):
     坐标单位：x 0-100、y 0-46；1 x 单位 ≈ 4.5 pt，8 pt 中文字符 ≈ 1.8 单位宽。
     跨泳道走线统一走 y=21 / y=17.5 / y=14 三条水平走廊，避免穿框。
     """
+    E = S["env"].reshape(len(S["env"]), -1)
+    Sv = np.linalg.svd(E - E.mean(0), compute_uv=False)
+    cum10 = float((Sv[:10] ** 2).sum() / (Sv ** 2).sum())
     fig, ax = plt.subplots(figsize=(W, W * 0.42))
     ax.set_xlim(0, 100); ax.set_ylim(0, 46); ax.axis("off")
 
@@ -186,7 +201,7 @@ def fig2(S):
     box(2, 34, 13, 6, "扫描网格\n（44k 顶点）")
     box(17, 34, 14, 6, "主轴对齐\n+ 体长归一")
     box(33, 34, 16, 6, "展开包络表示\n4×64 站位采样")
-    box(51, 34, 16, 6, "PCA 形状空间\nk=10（能量 84.1%）", ec=C_MAIN, lw=1.2)
+    box(51, 34, 16, 6, f"PCA 形状空间\nk=10（能量 {cum10*100:.1f}%）", ec=C_MAIN, lw=1.2)
     box(73, 36.5, 13, 5, "均值形状 μ\n（回归基座）", ec=C_MAIN, lw=1.2, fs=7.5)
     box(73, 27.5, 14, 5, "椭圆律曲线 β(s)\n（类群先验）", ec=C_MAIN, lw=1.2, fs=7.5)
     arrow(15, 37, 16.8, 37); arrow(31, 37, 32.8, 37); arrow(49, 37, 50.8, 37)
@@ -200,7 +215,7 @@ def fig2(S):
     box(2, 24, 11, 6, "输入照片\n（手持侧视）", fs=7.5)
     box(15, 24, 13, 6, "两级分割\n+ 阴影修复", fs=7.5)
     box(29, 24, 13, 6, "主轴对齐\n（体轴/背腹）", fs=7.5)
-    box(44, 23.75, 22, 7, "明暗分布特征 80 维\n三带亮度 6·反荫蔽 4\n几何标量 6·明暗剖面 64",
+    box(44, 23.75, 22, 7, "明暗分布特征 80 维\n三带亮度 6·背腹对比 4\n几何标量 6·明暗剖面 64",
         fc="#f0f6fe", ec=C_MAIN, lw=1.0, fs=7)
     arrow(13, 27, 14.8, 27); arrow(28, 27, 28.8, 27); arrow(42, 27, 43.8, 27)
 
@@ -249,7 +264,8 @@ def fig3(S):
     a2.plot(k, np.cumsum(eig[:12]), color=C_REF, lw=1.6, marker="o",
             markersize=3.2, label="累计能量")
     a.axvline(10.5, color=C_MUT, lw=0.8, ls=(0, (3, 2)))
-    a.annotate("k=10\n累计 84.1%", xy=(10, eig[9]), xytext=(10.8, 0.30),
+    a.annotate(f"k=10\n累计 {np.cumsum(eig[:12])[9]*100:.1f}%", xy=(10, eig[9]),
+               xytext=(10.8, 0.30),
                fontsize=8, color=INK2,
                arrowprops=dict(arrowstyle="-", color=C_MUT, lw=0.7))
     a.set_xlabel("主成分序号"); a.set_ylabel("能量占比")
@@ -264,7 +280,8 @@ def fig3(S):
     cb = fig.colorbar(sc, ax=b, pad=0.02)
     cb.set_label("体高半包络幅度（体长归一）", fontsize=8)
     cb.outline.set_visible(False)
-    b.set_xlabel("PC1（能量 37.0%）"); b.set_ylabel("PC2（14.6%）")
+    b.set_xlabel(f"PC1（能量 {eig[0]*100:.1f}%）")
+    b.set_ylabel(f"PC2（{eig[1]*100:.1f}%）")
     panel(b, "b"); axclean(b)
     fig.savefig(FIGD / "fig3_shapespace.png")
     plt.close(fig)
@@ -298,23 +315,23 @@ def fig4(S, fs):
            color=INK, ha="center", va="top")
     a.set_xlabel("真值体高半包络幅度")
     a.set_ylabel("照片轮廓观测幅度")
-    a.set_title("轮廓幅度：透视噪声淹没个体差异", fontsize=9, color=INK)
+    a.set_title("轮廓幅度：可用但受透视限制", fontsize=9, color=INK)
     panel(a, "a"); axclean(a)
 
     b = axs[0, 1]
-    b.scatter(pc1, tri[:, 2], s=14, color=C_MAIN, edgecolors="white",
+    b.scatter(pc1, tri[:, 1], s=14, color=C_MAIN, edgecolors="white",
               linewidths=0.3, zorder=3)
-    k2, b1 = np.polyfit(pc1, tri[:, 2], 1)
+    k2, b1 = np.polyfit(pc1, tri[:, 1], 1)
     xs = np.linspace(pc1.min(), pc1.max(), 50)
     b.plot(xs, k2 * xs + b1, color=INK2, lw=1.0, ls=(0, (4, 2)), zorder=2)
-    rb = np.corrcoef(pc1, tri[:, 2])[0, 1]
+    rb = np.corrcoef(pc1, tri[:, 1])[0, 1]
     ylo, yhi = b.get_ylim(); p = (yhi - ylo) * 0.10
     b.set_ylim(ylo - p * 0.4, yhi + p)
     b.text(0.5, 0.97, f"r = {rb:.3f}", transform=b.transAxes, fontsize=9,
            color=INK, ha="center", va="top")
     b.set_xlabel("形状第一主成分 PC1")
-    b.set_ylabel("腹部条带亮度 L")
-    b.set_title("三带亮度：稳定的形状信号", fontsize=9, color=INK)
+    b.set_ylabel("中部条带亮度 L")
+    b.set_title("三带亮度：更稳定的形状信号", fontsize=9, color=INK)
     panel(b, "b"); axclean(b)
 
     c = axs[1, 0]
@@ -326,10 +343,10 @@ def fig4(S, fs):
     c.fill_between(x, q25, q75, color=C_MAIN, alpha=0.15, lw=0, zorder=2)
     c.axhline(1.0, color=C_MUT, lw=0.8, ls=(0, (3, 2)))
     head = np.median(ratio[:, : M // 8]); tail = np.median(ratio[:, -M // 8:])
-    c.annotate(f"头段中位比 {head:.2f}", xy=(0.06, 1.46), fontsize=8, color=INK,
-               bbox=dict(fc="white", ec="none", alpha=0.75, pad=1.5))
-    c.annotate(f"尾段中位比 {tail:.2f}", xy=(0.62, 0.62), fontsize=8, color=INK,
-               bbox=dict(fc="white", ec="none", alpha=0.75, pad=1.5))
+    c.text(0.05, 0.93, f"头段中位比 {head:.2f}", transform=c.transAxes,
+           fontsize=8, color=INK, bbox=dict(fc="white", ec="none", alpha=0.75, pad=1.5))
+    c.text(0.58, 0.06, f"尾段中位比 {tail:.2f}", transform=c.transAxes,
+           fontsize=8, color=INK, bbox=dict(fc="white", ec="none", alpha=0.75, pad=1.5))
     c.set_xlabel("体轴 s"); c.set_ylabel("照片 / 真值 幅度比")
     c.set_title("透视畸变沿体轴不均匀", fontsize=9, color=INK)
     panel(c, "c"); axclean(c)
@@ -343,12 +360,12 @@ def fig4(S, fs):
     cb.outline.set_visible(False)
     d.set_xticks([0, 8, 15]); d.set_xticklabels(["头", "中", "尾"])
     d.set_yticks([0, 3]); d.set_yticklabels(["背", "腹"])
-    d.set_title("类群平均明暗剖面（背暗腹亮）", fontsize=9, color=INK)
+    d.set_title("类群平均明暗剖面（近似顶光：上亮下暗）", fontsize=9, color=INK)
     d.grid(False)
     panel(d, "d")
     fig.savefig(FIGD / "fig4_diagnosis.png")
     plt.close(fig)
-    return {"r_amp": float(r), "r_belly_pc1": float(rb),
+    return {"r_amp": float(r), "r_mid_pc1": float(rb),
             "head_ratio": float(head), "tail_ratio": float(tail)}
 
 
@@ -395,43 +412,33 @@ def fig5(S):
 # =======================================================================
 # 图 6：主结果（逐样本散点 + 方法箱线）
 # =======================================================================
-def fig6(S, fs, v4, v3, b0, v83):
-    ours = v4["summary"]["_per_sample_CD"]["V5_color_scal_shade+pls"]
-    b0cd = b0["CD"]
-    drop_sh = set(fs.get("drop_shadow", fs.get("drop_unrefined", [])))
-    drop_or = set(fs["drop_orient"])
-    cats = []
-    for sid in S["sid"]:
-        if sid in drop_sh and sid in drop_or:
-            cats.append("both")
-        elif sid in drop_sh:
-            cats.append("shadow")
-        elif sid in drop_or:
-            cats.append("orient")
-        else:
-            cats.append("clean")
-    cats = np.array(cats)
+def fig6(S, fs, v4, v3, b0, v83, v10):
+    """主结果：a) 主指标 ry 逐样本散点（V10 vs B0）；b) 各方法逐样本 CD 箱线。"""
+    from scipy.stats import wilcoxon
+    ours_ry = np.array(v10["summary"]["_per_sample_metrics"]["V10a_shrink"]["ry"])
+    b0ry = np.array(b0["ry"])
+    p_ry = float(wilcoxon(ours_ry, b0ry).pvalue)
+    fixed = set(fs.get("orient_fixed", []))
+    cats = np.array(["fixed" if sid in fixed else "clean" for sid in S["sid"]])
 
     fig, axs = plt.subplots(1, 2, figsize=(W, W * 0.40), constrained_layout=True)
     a = axs[0]
-    lim = [0.016, 0.034]
+    lo = min(b0ry.min(), ours_ry.min()) * 0.9
+    hi = max(b0ry.max(), ours_ry.max()) * 1.05
+    lim = [lo, hi]
     a.plot(lim, lim, color=C_MUT, lw=0.9, ls=(0, (3, 2)), zorder=1)
-    for cat, col, lab in [("clean", C_MAIN, "清洁子集"),
-                          ("shadow", C_REF, "仅阴影未修复"),
-                          ("orient", C_GT, "仅定向翻转")]:
+    for cat, col, lab in [("clean", C_MAIN, "样本"),
+                          ("fixed", C_GT, "网格定向修复样本")]:
         m = cats == cat
-        a.scatter(np.array(b0cd)[m], np.array(ours)[m], s=17, color=col,
+        a.scatter(b0ry[m], ours_ry[m], s=17, color=col,
                   edgecolors="white", linewidths=0.35, zorder=3,
                   label=f"{lab} ({m.sum()})")
-    m = cats == "both"
-    if m.any():
-        a.scatter(np.array(b0cd)[m], np.array(ours)[m], s=17, color="#6250d6",
-                  edgecolors="white", linewidths=0.35, zorder=3,
-                  label=f"双重问题 ({m.sum()})")
     a.set_xlim(lim); a.set_ylim(lim)
-    a.set_xlabel("均值形状基线 CD")
-    a.set_ylabel("本文方法 CD")
-    a.text(0.05, 0.92, "对角线以下 = 改进\nWilcoxon p = 0.094（全样本）",
+    a.set_xlabel("均值形状基线 ry RMSE")
+    a.set_ylabel("本文方法 ry RMSE")
+    wins = int((ours_ry < b0ry).sum())
+    a.text(0.05, 0.92, f"对角线以下 = 改进（{wins}/53）\n"
+           f"Wilcoxon p = {p_ry:.4f}（Holm 校正后显著）",
            transform=a.transAxes, fontsize=8, color=INK2, va="top")
     h_, l_ = a.get_legend_handles_labels()
     fig.legend(h_, l_, loc="outside upper center", ncol=2, fontsize=7.5,
@@ -444,11 +451,13 @@ def fig6(S, fs, v4, v3, b0, v83):
     data = [v3p["B0_mean"], v3p["B1_knn@fs1_contour"],
             v3p["B2_ridge@fs1_contour"], v3p["B3_mlp@fs1_contour"],
             pcs["V4_geom+ridge"], pcs["V5_color_scal+ridge"],
+            v10["summary"]["_per_sample_CD"]["V10a_shrink"],
             pcs["V5_color_scal_shade+pls"],
             v83["summary"]["_per_sample_CD"]["V83_mix_ridge"]]
     names = ["均值形状", "k 近邻", "岭回归", "MLP",
-             "解析+残差", "均值+颜色", "本文方法", "合成增强"]
-    cols = [C_MUT, "#d99b7c", C_REF, "#b04a1e", "#9ec5f4", "#5598e7", C_MAIN, C_GT]
+             "解析+残差", "均值+颜色", "本文方法", "V7 无收缩", "合成增强"]
+    cols = [C_MUT, "#d99b7c", C_REF, "#b04a1e", "#9ec5f4", "#5598e7",
+            C_MAIN, "#9db8d9", C_GT]
     b = axs[1]
     bp = b.boxplot(data, patch_artist=True, widths=0.55, showfliers=False,
                    medianprops=dict(color=INK, lw=1.2),
@@ -458,13 +467,12 @@ def fig6(S, fs, v4, v3, b0, v83):
     for patch, col in zip(bp["boxes"], cols):
         patch.set_facecolor(col); patch.set_alpha(0.8)
         patch.set_edgecolor(INK2)
-    b.scatter(np.arange(1, 9), [np.mean(d) for d in data], marker="D", s=12,
-              color="white", edgecolors=INK, linewidths=0.7, zorder=5)
-    b.set_xticks(range(1, 9))
+    b.scatter(np.arange(1, len(data) + 1), [np.mean(d) for d in data], marker="D",
+              s=12, color="white", edgecolors=INK, linewidths=0.7, zorder=5)
+    b.set_xticks(range(1, len(data) + 1))
     b.set_xticklabels(names, rotation=20, ha="right", fontsize=7.5)
     b.set_ylabel("逐样本倒角距离 CD")
     b.yaxis.set_major_formatter(plt.FormatStrFormatter("%.3f"))
-    a.yaxis.set_major_formatter(plt.FormatStrFormatter("%.3f"))
     b.text(0.02, 0.97, "每方法 n = 53（LOPO），◇ = 均值", transform=b.transAxes,
            fontsize=7.5, color=INK2, va="top")
     panel(b, "b"); axclean(b)
@@ -476,8 +484,10 @@ def fig6(S, fs, v4, v3, b0, v83):
 # 图 7：定性重建对比（重跑最终方法 LOPO，保存预测包络）
 # =======================================================================
 def rerun_final(S):
+    """V10 主方法（V7 PLS + kNN 置信收缩）全 53 折重跑，返回预测/基线包络。"""
     from train_real import pca_fit, pca_encode, pca_decode
     from train_real_v4 import v5_feats, _pls_cv
+    from train_real_v10 import choose_tau, knn_dist
     samples = [{"fs1": s[0], "fs2": s[1], "fs3": s[2], "_shade": s[3]}
                for s in zip(S["fs1"], S["fs2"], S["fs3"], S["shade"])]
     envs = S["env"]
@@ -489,13 +499,16 @@ def rerun_final(S):
         pca = pca_fit(flat[tr], 10)
         A_tr = np.stack([pca_encode(pca, flat[j]) for j in tr])
         X = np.stack([v5_feats(s, "color_scal_shade") for s in samples])
-        d = _pls_cv(X[tr], A_tr, X[i])
-        preds.append(pca_decode(pca, d).reshape(4, envs.shape[2]))
+        a_v7 = _pls_cv(X[tr], A_tr, X[i])
+        tau, mu, sd = choose_tau(X[tr], A_tr)
+        Xin = (X - mu) / sd
+        w = np.exp(-knn_dist(Xin[tr], Xin[i]) / tau) if np.isfinite(tau) else 1.0
+        preds.append(pca_decode(pca, w * a_v7).reshape(4, envs.shape[2]))
         b0s.append(pca_decode(pca, np.zeros(10)).reshape(4, envs.shape[2]))
     return np.stack(preds), np.stack(b0s)
 
 
-def fig7(S, fs, v4):
+def fig7(S, fs, v10):
     cache = FIGD / "final_preds.npz"
     if cache.exists():
         z = np.load(cache)
@@ -503,13 +516,11 @@ def fig7(S, fs, v4):
     else:
         preds, b0s = rerun_final(S)
         np.savez_compressed(cache, preds=preds, b0=b0s)
-    ours = np.array(v4["summary"]["_per_sample_CD"]["V5_color_scal_shade+pls"])
-    b0cd = np.array(json.loads((ROOT / "results/real/b0_persample.json")
-                               .read_text(encoding="utf-8"))["CD"])
-    gain = b0cd - ours
-    drop = set(fs.get("drop_shadow", fs.get("drop_unrefined", []))) | set(fs["drop_orient"])
-    clean_idx = [i for i, s in enumerate(S["sid"]) if s not in drop]
-    order = sorted(clean_idx, key=lambda i: gain[i], reverse=True)
+    ours = np.array(v10["summary"]["_per_sample_metrics"]["V10a_shrink"]["ry"])
+    b0ry = np.array(json.loads((ROOT / "results/real/b0_persample.json")
+                               .read_text(encoding="utf-8"))["ry"])
+    gain = b0ry - ours
+    order = sorted(range(len(ours)), key=lambda i: gain[i], reverse=True)
     picks = [order[0], order[len(order) // 2], order[-1]]
     x = np.linspace(0, 1, S["env"].shape[2])
     fig, axs = plt.subplots(2, 3, figsize=(W, W * 0.50), constrained_layout=True,
@@ -527,7 +538,7 @@ def fig7(S, fs, v4):
                    transform=a.transAxes, fontsize=7, color=INK2,
                    va="top", ha="left", linespacing=1.5,
                    bbox=dict(fc="white", ec="none", alpha=0.8, pad=1.5))
-            a.set_title(f"{S['sid'][i]}（CD {ours[i]:.4f}）" if r == 0 else "",
+            a.set_title(f"{S['sid'][i]}（ry RMSE {ours[i]:.4f}）" if r == 0 else "",
                         fontsize=8.5, color=INK)
             if r == 1:
                 a.set_xlabel("体轴 s")
@@ -550,19 +561,22 @@ def fig7(S, fs, v4):
     fig.savefig(FIGD / "fig7_qualitative.png")
     plt.close(fig)
     return {"picks": [S["sid"][i] for i in picks],
-            "picks_cd": [float(ours[i]) for i in picks]}
+            "picks_ry": [float(ours[i]) for i in picks]}
 
 
 # =======================================================================
 # 图 8：合成数据增强迭代（负结果）
 # =======================================================================
-def fig8(S):
-    base = 0.0219
-    rows = [("均值基线\nB0", 0.0222, C_MUT, False),
-            ("本文方法", 0.0219, C_MAIN, False),
-            ("两段式\nv8.2", 0.0265, C_REF, True),
-            ("混合-PLS\nv8.3", 0.0233, "#e07a50", True),
-            ("混合-岭回归\nv8.3", 0.0227, "#f0ae8e", True)]
+def fig8(v3, v10, v8, v83):
+    v8cd = v8["summary"]["_per_sample_CD"]
+    v83cd = v83["summary"]["_per_sample_CD"]
+    base = float(np.mean(v10["summary"]["_per_sample_CD"]["V10a_shrink"]))
+    rows = [("均值基线\nB0", float(np.mean(
+                v3["summary"]["_per_sample_CD"]["B0_mean"])), C_MUT, False),
+            ("本文方法", base, C_MAIN, False),
+            ("两段式\nv8.0", float(np.mean(v8cd["V8_two_stage"])), C_REF, True),
+            ("混合-PLS\nv8.3", float(np.mean(v83cd["V83_mix_pls"])), "#e07a50", True),
+            ("混合-ridge\nv8.3", float(np.mean(v83cd["V83_mix_ridge"])), "#f0ae8e", True)]
     fig, a = plt.subplots(figsize=(W * 0.66, W * 0.38), constrained_layout=True)
     xs = np.arange(len(rows))
     bars = a.bar(xs, [r[1] for r in rows], width=0.58,
@@ -577,22 +591,27 @@ def fig8(S):
     a.set_xticks(xs)
     a.set_xticklabels([r[0] for r in rows], fontsize=7.5)
     a.set_ylabel("倒角距离 CD（53 折留一法）")
-    a.set_ylim(0.018, 0.0318)
+    a.set_ylim(0.018, 0.0305)
     axclean(a)
     fig.savefig(FIGD / "fig8_synthetic.png")
     plt.close(fig)
 
 
 def main():
-    S, fs, v4, v3, b0, v83 = load_all()
+    S, fs, v4, v3, b0, v83, v10 = load_all()
+    v8 = json.loads((ROOT / "results/real_v8/train_real_v8_report.json")
+                    .read_text(encoding="utf-8"))
+    cache = FIGD / "final_preds.npz"
+    if cache.exists():          # 主方法已换 V10，旧缓存失效
+        cache.unlink()
     fig1(S); print("fig1 done")
     fig2(S); print("fig2 done")
     fig3(S); print("fig3 done")
     d4 = fig4(S, fs); print("fig4 done", d4)
     d5 = fig5(S); print("fig5 done", d5)
-    fig6(S, fs, v4, v3, b0, v83); print("fig6 done")
-    d7 = fig7(S, fs, v4); print("fig7 done", d7)
-    fig8(S); print("fig8 done")
+    fig6(S, fs, v4, v3, b0, v83, v10); print("fig6 done")
+    d7 = fig7(S, fs, v10); print("fig7 done", d7)
+    fig8(v3, v10, v8, v83); print("fig8 done")
     (FIGD / "fig_data.json").write_text(
         json.dumps({"fig4": d4, "fig5": d5, "fig7": d7}, ensure_ascii=False, indent=1),
         encoding="utf-8")

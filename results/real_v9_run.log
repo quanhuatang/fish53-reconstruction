@@ -1,0 +1,21 @@
+loaded 53 samples in 35.7s
+flip_mesh(mesh-ref)=0, flip_tmpl(template)=0, tmpl≠mesh=0
+shading profiles done in 50.9s
+running v9 LOPO ...
+  fold 10/53
+  fold 20/53
+  fold 30/53
+  fold 40/53
+  fold 50/53
+v9 LOPO done in 278s
+
+{| method | CD↓ | F@0.05↑ | morph_max↓ | ry_RMSE↓ | rz_RMSE↓ | p_ry | p_rz | p_CD | holm_ry |}
+|---|---|---|---|---|---|---|---|---|---|
+| V9a_calib | 0.0210 | 0.997 | 0.1568 | 0.0091 | 0.0041 | 0.57401 | 0.40782 | 0.92509 | 0.92509 |
+| V9a_calib_beta | 0.0211 | 0.997 | 0.1568 | 0.0091 | 0.0041 | 0.57401 | 0.24437 | 0.04567 | 0.13701 |
+| V9b_calib+pls | 0.0211 | 0.997 | 0.1467 | 0.0088 | 0.0040 | 0.2553 | 0.06887 | 0.55901 | 0.20661 |
+| V9c_full_pls | 0.0211 | 0.997 | 0.1487 | 0.0089 | 0.0040 | 0.50955 | 0.17139 | 0.35952 | 0.50955 |
+| V9c_full_pls_sym | 0.0211 | 0.997 | 0.1444 | 0.0089 | 0.0040 | 0.17139 | 0.03399 | 0.87688 | 0.10197 |
+| V9f_knn | 0.0220 | 0.995 | 0.1727 | 0.0098 | 0.0045 | 0.00455 | 0.00494 | 0.00029 | 0.00087 |
+
+saved -> E:\project\smal\results\real_v9\train_real_v9_report.json

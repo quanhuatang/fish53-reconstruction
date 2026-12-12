@@ -94,6 +94,36 @@ def align_fish(v: np.ndarray) -> np.ndarray:
     return a
 
 
+def flip_aligned(v: np.ndarray) -> np.ndarray:
+    """align_fish 输出坐标系下的头尾翻转（x→1-x, y→-y）+ 背腹定向复检。"""
+    v = v.copy()
+    v[:, 0] = 1.0 - v[:, 0]
+    v[:, 1] = -v[:, 1]
+    if v[:, 1].max() < -v[:, 1].min():
+        v[:, 1] = -v[:, 1]
+    return v
+
+
+def orient_flip_flags(envs: list[np.ndarray]) -> np.ndarray:
+    """网格包络的种群一致性定向审计（v1.1.1 GT 修复，纯几何无人工清单）。
+
+    align_fish 的「0.2-0.4 vs 0.6-0.8 截面半径较大者为头」规则在部分
+    扫描网格上误判头尾（v1.1 检测版 mask 对照发现 9/53 例照片轮廓与网格
+    判定相反；照片侧经目视 9/9 确认无误，均为网格错）。此处以留一种群
+    均值 ry 曲线为参照：反转相关 > 正向相关 → 判该网格定向错误。"""
+    R = np.asarray([np.asarray(e)[0] for e in envs])      # (N, M) ry 行
+    flags = np.zeros(len(R), bool)
+    for i in range(len(R)):
+        mu = np.delete(R, i, axis=0).mean(axis=0)
+        ri = R[i] - R[i].mean()
+        mu = mu - mu.mean()
+        denom = np.linalg.norm(ri) * np.linalg.norm(mu) + 1e-12
+        fwd = float(ri @ mu) / denom
+        rev = float(ri[::-1] @ mu) / denom
+        flags[i] = rev > fwd
+    return flags
+
+
 def envelope(verts: np.ndarray, n_bins: int) -> np.ndarray:
     """Unwind 包络表示 (4, M)：ry/rz 半包络 + cy/cz 中线偏移。"""
     edges = np.linspace(0, 1, n_bins + 1)
@@ -233,9 +263,9 @@ def imread_cn(path: Path):
 
 
 def load_dataset(dataset_dir: Path = DATASET) -> list[dict]:
-    """加载 53 个样本：真值点集 + 包络 + 三级特征。"""
+    """加载 53 个样本：真值点集 + 包络 + 三级特征（含网格定向修复）。"""
     manifest = json.loads((dataset_dir / "manifest.json").read_text(encoding="utf-8"))
-    samples = []
+    raw = []
     for rec in manifest["samples"]:
         sid = rec["sample_id"]
         verts = align_fish(load_obj_verts(dataset_dir / rec["mesh"]["obj"]))
@@ -249,6 +279,14 @@ def load_dataset(dataset_dir: Path = DATASET) -> list[dict]:
         # 缓存到 _CURVE_CACHE 供本样本与 v4 的解析包络组装复用。
         _CURVE_CACHE[mask.__array_interface__["data"][0]] = _aligned_profile(mask)
         curves = aligned_profile_cached(mask)
+        raw.append((sid, verts, env, img, mask, curves))
+    # v1.1.1 网格定向修复：align_fish 截面规则误判的样本按种群一致性翻转
+    flags = orient_flip_flags([r[2] for r in raw])
+    samples = []
+    for (sid, verts, env, img, mask, curves), flip in zip(raw, flags):
+        if flip:
+            verts = flip_aligned(verts)
+            env = envelope(verts, CONFIG["n_bins"])
         samples.append({
             "sid": sid,
             "gt": strat_sample(verts, CONFIG["n_gt_points"], seed=hash(sid) % 2**31),
@@ -259,6 +297,7 @@ def load_dataset(dataset_dir: Path = DATASET) -> list[dict]:
             "fs3": np.concatenate([fs1_contour(curves), fs2_geometry(curves),
                                    fs3_color(img, mask)]),
             "verts": verts,
+            "orient_fixed": bool(flip),
         })
     return samples
 
