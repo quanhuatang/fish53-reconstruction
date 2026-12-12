@@ -1,0 +1,23 @@
+loading samples (with shading profiles) ...
+loaded 53 in 67.5s
+running v8 LOPO (synthetic prior + real correction) ...
+  fold 10/53  lam=1
+  fold 20/53  lam=1
+  fold 30/53  lam=1
+  fold 40/53  lam=1
+  fold 50/53  lam=1
+v8 LOPO done in 394s
+
+{| method | CD↓ | F@0.05↑ | morph_max↓ | ry_RMSE↓ | rz_RMSE↓ |}
+|---|---|---|---|---|---|
+| B0_mean | 0.0222 | 0.995 | 0.1915 | 0.0130 | 0.0051 |
+| V7_pls | 0.0218 | 0.995 | 0.1886 | 0.0121 | 0.0048 |
+| V8_two_stage | 0.0236 | 0.991 | 0.2006 | 0.0143 | 0.0056 |
+| V8_F_only | 0.0449 | 0.888 | 0.2421 | 0.0287 | 0.0190 |
+| V8_G_only | 0.0368 | 0.925 | 0.3094 | 0.0276 | 0.0181 |
+  V8_two_stage vs B0_mean: CD_p=6e-05 ry_p=0.00986 rz_p=0.02263 better=False
+  V8_two_stage vs V7_pls: CD_p=0.0 ry_p=0.00041 rz_p=0.00026 better=False
+  V8_two_stage vs V8_F_only: CD_p=0.0 ry_p=0.0 rz_p=0.0 better=True
+  V8_two_stage vs V8_G_only: CD_p=0.0 ry_p=0.0 rz_p=0.0 better=True
+
+saved -> ..\..\results\real_v8\train_real_v8_report.json

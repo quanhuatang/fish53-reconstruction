@@ -1,20 +1,44 @@
-loaded 53 samples in 44.3s
+D:\Python\Python311\Lib\site-packages\sklearn\cross_decomposition\_pls.py:104: ConvergenceWarning: Maximum number of iterations reached
+  warnings.warn("Maximum number of iterations reached", ConvergenceWarning)
+loaded 53 samples in 67.5s
 running v4 LOPO ...
   fold 10/53
   fold 20/53
   fold 30/53
   fold 40/53
   fold 50/53
-v4 LOPO done in 190s
+v4 LOPO done in 178s
+running v5 LOPO (color/小特征) ...
+  v5 scal_only+ridge: CD=0.02223
+  v5 color_scal+ridge: CD=0.02209
+  v5 color_scal+pls: CD=0.02214
+  v5 color_scal_shade+ridge: CD=0.02192
+  v5 color_scal_shade+pls: CD=0.02189
+  v5 color_scal_shade_sym+ridge: CD=0.02194
+  v5 color_scal_shade_sym+pls: CD=0.02182
+v5 LOPO done in 290s
+running v6 LOPO (逐分量收缩 + shading) ...
+  v6 color: CD=0.02223 lam_med=100
+  v6 color_shade: CD=0.02175 lam_med=10
+v6 LOPO done in 83s
 
 {| method | CD↓ | F@0.05↑ | morph_max↓ | ry_RMSE↓ | rz_RMSE↓ |}
 |---|---|---|---|---|---|
-| V4_analytic | 0.0341 | 0.937 | 0.4177 | 0.0341 | 0.0080 |
-| V4_geom+ridge | 0.0234 | 0.992 | 0.2113 | 0.0159 | 0.0060 |
-| V4_geom_color+ridge | 0.0234 | 0.992 | 0.2107 | 0.0158 | 0.0060 |
-| V4_geom+mlp | 0.0505 | 0.876 | 0.2827 | 0.0485 | 0.0189 |
+| V4_analytic | 0.0240 | 0.991 | 0.2843 | 0.0171 | 0.0056 |
+| V4_geom+ridge | 0.0223 | 0.995 | 0.1987 | 0.0131 | 0.0051 |
+| V4_geom_color+ridge | 0.0223 | 0.995 | 0.1962 | 0.0129 | 0.0051 |
+| V4_geom+mlp | 0.0534 | 0.864 | 0.3172 | 0.0472 | 0.0156 |
+| V5_scal_only+ridge | 0.0222 | 0.994 | 0.1914 | 0.0131 | 0.0052 |
+| V5_color_scal+ridge | 0.0221 | 0.995 | 0.1881 | 0.0126 | 0.0050 |
+| V5_color_scal+pls | 0.0221 | 0.994 | 0.1877 | 0.0126 | 0.0049 |
+| V5_color_scal_shade+ridge | 0.0219 | 0.995 | 0.1877 | 0.0123 | 0.0049 |
+| V5_color_scal_shade+pls | 0.0219 | 0.995 | 0.1877 | 0.0121 | 0.0048 |
+| V5_color_scal_shade_sym+ridge | 0.0219 | 0.995 | 0.1814 | 0.0120 | 0.0048 |
+| V5_color_scal_shade_sym+pls | 0.0218 | 0.995 | 0.1887 | 0.0121 | 0.0048 |
+| V6_pcwise_color+ridge | 0.0222 | 0.994 | 0.1946 | 0.0132 | 0.0052 |
+| V6_pcwise_color_shade+ridge | 0.0217 | 0.996 | 0.1874 | 0.0122 | 0.0049 |
   V4_geom_color+ridge vs V4_analytic: p=0.0 better=True
-  V4_geom_color+ridge vs V4_geom+ridge: p=0.568 better=False
+  V4_geom_color+ridge vs V4_geom+ridge: p=0.03181 better=True
   V4_geom_color+ridge vs V4_geom+mlp: p=0.0 better=True
 
-saved -> E:\project\smal\results\real_v4\train_real_v4_report.json
+saved -> ..\..\results\real_v4\train_real_v4_report.json

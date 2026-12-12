@@ -243,7 +243,7 @@ def main():
     final = data["final"]
     clean = {
         "n": final["clean_n"],
-        "drop_unrefined": final["drop_unrefined"],
+        "drop_shadow": final.get("drop_shadow", final.get("drop_unrefined", [])),
         "drop_orient": final["drop_orient"],
         "all": final["all"],
         "clean": final["clean"],

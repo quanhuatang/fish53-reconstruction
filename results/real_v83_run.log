@@ -1,0 +1,25 @@
+loading samples (with shading profiles) ...
+loaded 53 in 67.3s
+running v8 LOPO (synthetic prior + real correction) ...
+  fold 10/53  lam=10
+  fold 20/53  lam=10
+  fold 30/53  lam=10
+  fold 40/53  lam=10
+  fold 50/53  lam=10
+v8 LOPO done in 442s
+
+{| method | CD↓ | F@0.05↑ | morph_max↓ | ry_RMSE↓ | rz_RMSE↓ |}
+|---|---|---|---|---|---|
+| B0_mean | 0.0222 | 0.995 | 0.1915 | 0.0130 | 0.0051 |
+| V7_pls | 0.0218 | 0.995 | 0.1887 | 0.0121 | 0.0048 |
+| V83_mix_pls | 0.0232 | 0.992 | 0.2178 | 0.0147 | 0.0053 |
+| V83_mix_ridge | 0.0234 | 0.992 | 0.2141 | 0.0150 | 0.0055 |
+| V83_mix_pls_synreal | 0.0238 | 0.991 | 0.2234 | 0.0154 | 0.0055 |
+| V83_weighted_pls | 0.0230 | 0.993 | 0.2115 | 0.0141 | 0.0052 |
+  V83_mix_pls vs B0_mean: CD_p=0.00076 ry_p=0.00407 rz_p=0.19163 better=False
+  V83_mix_pls vs V7_pls: CD_p=0.0 ry_p=1e-05 rz_p=0.00076 better=False
+  V83_mix_pls vs V83_mix_ridge: CD_p=0.65483 ry_p=0.55013 rz_p=0.61695 better=True
+  V83_mix_pls vs V83_mix_pls_synreal: CD_p=3e-05 ry_p=0.0 rz_p=0.00024 better=True
+  V83_mix_pls vs V83_weighted_pls: CD_p=0.00353 ry_p=0.00032 rz_p=0.00236 better=False
+
+saved -> ..\..\results\real_v83\train_real_v8_report.json

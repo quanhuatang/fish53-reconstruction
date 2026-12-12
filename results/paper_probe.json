@@ -1,19 +1,19 @@
 {
  "n": 53,
- "amp_r": 0.0728,
- "amp_var_photo": 0.0045,
+ "amp_r": 0.3412,
+ "amp_var_photo": 8e-05,
  "amp_var_gt": 0.0001,
- "amp_var_ratio": 44.94,
+ "amp_var_ratio": 0.76,
  "amp_gt_cv": 0.0969,
  "tri_L_vs_PC1": [
-  0.4854,
-  0.5488,
-  0.5967
+  0.4875,
+  0.5117,
+  0.2074
  ],
  "tri_L_vs_amp": [
-  0.363,
-  0.3071,
-  0.3342
+  0.3927,
+  0.443,
+  0.4207
  ],
  "PC1_energy": 0.3699,
  "cum_energy_10": 0.8414,
@@ -32,14 +32,14 @@
   0.01625
  ],
  "shade_pc1_5corr": [
-  0.583,
-  0.0503,
-  0.1793,
-  0.0014,
-  0.0621
+  0.2476,
+  0.5055,
+  0.3781,
+  0.1463,
+  0.0351
  ],
- "photo_gt_ratio_head": 1.752,
- "photo_gt_ratio_tail": 0.951,
+ "photo_gt_ratio_head": 1.062,
+ "photo_gt_ratio_tail": 1.207,
  "beta_loo_rmse": 0.00488,
  "beta_mean": [
   0.3312,
@@ -173,6 +173,6 @@
   0.107,
   0.1513
  ],
- "template_separable": 15,
+ "template_separable": 51,
  "gt_head_big": 44
 }

@@ -398,7 +398,7 @@ def fig5(S):
 def fig6(S, fs, v4, v3, b0, v83):
     ours = v4["summary"]["_per_sample_CD"]["V5_color_scal_shade+pls"]
     b0cd = b0["CD"]
-    drop_sh = set(fs["drop_unrefined"])
+    drop_sh = set(fs.get("drop_shadow", fs.get("drop_unrefined", [])))
     drop_or = set(fs["drop_orient"])
     cats = []
     for sid in S["sid"]:
@@ -507,7 +507,7 @@ def fig7(S, fs, v4):
     b0cd = np.array(json.loads((ROOT / "results/real/b0_persample.json")
                                .read_text(encoding="utf-8"))["CD"])
     gain = b0cd - ours
-    drop = set(fs["drop_unrefined"]) | set(fs["drop_orient"])
+    drop = set(fs.get("drop_shadow", fs.get("drop_unrefined", []))) | set(fs["drop_orient"])
     clean_idx = [i for i, s in enumerate(S["sid"]) if s not in drop]
     order = sorted(clean_idx, key=lambda i: gain[i], reverse=True)
     picks = [order[0], order[len(order) // 2], order[-1]]
